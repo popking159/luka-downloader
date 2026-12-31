@@ -1,5 +1,24 @@
 namespace LukaDownloader.Core.Models;
 
+public sealed class TorrentProbeFile
+{
+    public int Index { get; set; }
+    public string Path { get; set; } = string.Empty;
+    public long LengthBytes { get; set; }
+    public bool IsSelected { get; set; } = true;
+}
+
+public sealed class TorrentProbeResult
+{
+    public string Name { get; set; } = string.Empty;
+    public string InfoHash { get; set; } = string.Empty;
+    public long TotalBytes { get; set; }
+    public string? Comment { get; set; }
+    public string? CreatedBy { get; set; }
+    public string? CachedTorrentPath { get; set; }
+    public List<TorrentProbeFile> Files { get; set; } = [];
+}
+
 public sealed class TorrentFileEntry
 {
     public int Index { get; set; }

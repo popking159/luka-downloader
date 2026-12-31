@@ -453,6 +453,9 @@ public sealed class DownloadManager : IAsyncDisposable
         }
     }
 
+    public Task<TorrentProbeResult> ProbeTorrentAsync(string target, CancellationToken ct = default)
+        => _torrentDownloader.ProbeAsync(target, Settings, ct);
+
     public Task<TorrentLiveSnapshot?> GetTorrentSnapshotAsync(string itemId)
     {
         var item = GetItem(itemId);
@@ -461,8 +464,16 @@ public sealed class DownloadManager : IAsyncDisposable
         return _torrentDownloader.GetSnapshotAsync(item)!;
     }
 
-    public Task SetTorrentFilePriorityAsync(string itemId, int fileIndex, string priorityName)
-        => _torrentDownloader.SetFilePriorityAsync(itemId, fileIndex, priorityName);
+    public async Task SetTorrentFilePriorityAsync(string itemId, int fileIndex, string priorityName)
+    {
+        var item = GetItem(itemId);
+        if (item is null) return;
+
+        var updatedSelection = await _torrentDownloader.SetFilePriorityAsync(itemId, fileIndex, priorityName, item).ConfigureAwait(false);
+        item.TorrentSelectedFiles = updatedSelection;
+        _dirty = true;
+        DownloadUpdated?.Invoke(item);
+    }
 
     public Task AddTorrentTrackerAsync(string itemId, string trackerUrl)
         => _torrentDownloader.AddTrackerAsync(itemId, trackerUrl);

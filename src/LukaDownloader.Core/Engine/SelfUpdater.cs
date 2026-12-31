@@ -17,7 +17,7 @@ public sealed class UpdateCheckResult
 
 public sealed class SelfUpdater
 {
-    public const string CurrentVersion = "1.00.05";
+    public const string CurrentVersion = "1.00.06";
     private const string LatestReleaseApi = "https://api.github.com/repos/popking159/luka-downloader/releases/latest";
 
     public async Task<UpdateCheckResult> CheckForUpdatesAsync(AppSettings settings, CancellationToken ct = default)

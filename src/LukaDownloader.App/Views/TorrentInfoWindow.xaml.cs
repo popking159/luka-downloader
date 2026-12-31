@@ -1,3 +1,5 @@
+using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
@@ -12,13 +14,52 @@ public sealed record TorrentPickerItem(string Id, string DisplayName)
     public override string ToString() => DisplayName;
 }
 
-public sealed class TorrentFileRow
+public sealed class TorrentFileRow : INotifyPropertyChanged
 {
+    private string _sizeText = string.Empty;
+    private string _progressText = string.Empty;
+    private string _priority = string.Empty;
+
     public int Index { get; init; }
     public string Path { get; init; } = string.Empty;
-    public string SizeText { get; init; } = string.Empty;
-    public string ProgressText { get; init; } = string.Empty;
-    public string Priority { get; init; } = string.Empty;
+
+    public string SizeText
+    {
+        get => _sizeText;
+        set
+        {
+            if (_sizeText == value) return;
+            _sizeText = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SizeText)));
+        }
+    }
+
+    public string ProgressText
+    {
+        get => _progressText;
+        set
+        {
+            if (_progressText == value) return;
+            _progressText = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ProgressText)));
+        }
+    }
+
+    public string Priority
+    {
+        get => _priority;
+        set
+        {
+            if (_priority == value) return;
+            _priority = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Priority)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsSelected)));
+        }
+    }
+
+    public bool IsSelected => !Priority.Equals("DoNotDownload", StringComparison.OrdinalIgnoreCase);
+
+    public event PropertyChangedEventHandler? PropertyChanged;
 }
 
 public sealed class TorrentPeerRow
@@ -36,7 +77,9 @@ public partial class TorrentInfoWindow : Window
 {
     private readonly DownloadManager _manager;
     private readonly DispatcherTimer _refreshTimer;
+    private readonly ObservableCollection<TorrentFileRow> _fileRows = [];
     private string? _selectedId;
+    private string? _fileRowsTorrentId;
     private string _currentMagnet = string.Empty;
     private string _currentSavePath = string.Empty;
     private bool _refreshing;
@@ -47,6 +90,7 @@ public partial class TorrentInfoWindow : Window
         InitializeComponent();
         _manager = manager;
         _selectedId = initialTorrentId;
+        FilesGrid.ItemsSource = _fileRows;
 
         ReloadTorrentSelector(initialTorrentId);
 
@@ -128,15 +172,47 @@ public partial class TorrentInfoWindow : Window
                 : "No piece map yet";
             RenderPieceMap(snap.PieceMapSample, snap.ProgressPercent);
 
-            // Files
-            FilesGrid.ItemsSource = snap.Files.Select(f => new TorrentFileRow
+            // Files (update in place so row selection & scroll position don't jump)
+            var needsRebuild = _fileRowsTorrentId != _selectedId || _fileRows.Count != snap.Files.Count;
+            if (!needsRebuild)
             {
-                Index = f.Index,
-                Path = f.Path,
-                SizeText = FormatUtils.FormatBytes(f.LengthBytes),
-                ProgressText = $"{f.ProgressPercent:0.0}%",
-                Priority = f.Priority
-            }).ToList();
+                for (var i = 0; i < snap.Files.Count; i++)
+                {
+                    if (_fileRows[i].Index != snap.Files[i].Index || _fileRows[i].Path != snap.Files[i].Path)
+                    {
+                        needsRebuild = true;
+                        break;
+                    }
+                }
+            }
+
+            if (needsRebuild)
+            {
+                _fileRows.Clear();
+                foreach (var f in snap.Files)
+                {
+                    _fileRows.Add(new TorrentFileRow
+                    {
+                        Index = f.Index,
+                        Path = f.Path,
+                        SizeText = FormatUtils.FormatBytes(f.LengthBytes),
+                        ProgressText = $"{f.ProgressPercent:0.0}%",
+                        Priority = f.Priority
+                    });
+                }
+                _fileRowsTorrentId = _selectedId;
+            }
+            else
+            {
+                for (var i = 0; i < snap.Files.Count; i++)
+                {
+                    var f = snap.Files[i];
+                    var row = _fileRows[i];
+                    row.SizeText = FormatUtils.FormatBytes(f.LengthBytes);
+                    row.ProgressText = $"{f.ProgressPercent:0.0}%";
+                    row.Priority = f.Priority;
+                }
+            }
 
             // Peers
             PeersGrid.ItemsSource = snap.Peers.Select(p => new TorrentPeerRow
@@ -202,14 +278,17 @@ public partial class TorrentInfoWindow : Window
     {
         var dlg = new Microsoft.Win32.OpenFileDialog { Filter = "Torrent Files (*.torrent)|*.torrent|All Files (*.*)|*.*" };
         if (dlg.ShowDialog(this) != true) return;
-        var item = _manager.AddDownload(new DownloadItem
+        var addDlg = new AddDownloadDialog(_manager, initialUrl: dlg.FileName, initialTab: 2) { Owner = this };
+        if (addDlg.ShowDialog() == true && addDlg.CreatedItems.Count > 0)
         {
-            Url = dlg.FileName,
-            Protocol = DownloadProtocol.Torrent,
-            Category = "Torrents"
-        }, startNow: true);
-        ReloadTorrentSelector(item.Id);
+            DownloadItem? added = null;
+            foreach (var it in addDlg.CreatedItems)
+                added = _manager.AddDownload(it, startNow: addDlg.StartImmediately);
+            if (added is not null) ReloadTorrentSelector(added.Id);
+        }
     }
+
+    private void CloseBtn_Click(object sender, RoutedEventArgs e) => Close();
 
     private void AddMagnet_Click(object sender, RoutedEventArgs e)
     {
@@ -335,16 +414,27 @@ public partial class TorrentInfoWindow : Window
     private async void PriorityLow_Click(object sender, RoutedEventArgs e) => await SetSelectedFilesPriorityAsync("Low");
     private async void PrioritySkip_Click(object sender, RoutedEventArgs e) => await SetSelectedFilesPriorityAsync("DoNotDownload");
 
+    private async void FileDownloadCheck_Click(object sender, RoutedEventArgs e)
+    {
+        if (string.IsNullOrWhiteSpace(_selectedId)) return;
+        if (sender is not System.Windows.Controls.CheckBox cb || cb.DataContext is not TorrentFileRow row) return;
+
+        var targetPriority = cb.IsChecked == true ? "Normal" : "DoNotDownload";
+        await _manager.SetTorrentFilePriorityAsync(_selectedId, row.Index, targetPriority);
+        row.Priority = targetPriority;
+        FooterStatusText.Text = targetPriority == "DoNotDownload"
+            ? $"Skipped: {row.Path}"
+            : $"Enabled: {row.Path}";
+        await RefreshLiveSnapshotAsync();
+    }
+
     private async void DownloadAllFiles_Click(object sender, RoutedEventArgs e)
     {
         if (string.IsNullOrWhiteSpace(_selectedId)) return;
-        if (FilesGrid.ItemsSource is IEnumerable<TorrentFileRow> rows)
-        {
-            foreach (var f in rows)
-                await _manager.SetTorrentFilePriorityAsync(_selectedId, f.Index, "Normal");
-            FooterStatusText.Text = "All files set to Normal priority.";
-            await RefreshLiveSnapshotAsync();
-        }
+        foreach (var f in _fileRows)
+            await _manager.SetTorrentFilePriorityAsync(_selectedId, f.Index, "Normal");
+        FooterStatusText.Text = "All files set to Normal priority.";
+        await RefreshLiveSnapshotAsync();
     }
 
     private async void AddTrackerBtn_Click(object sender, RoutedEventArgs e)

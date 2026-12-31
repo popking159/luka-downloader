@@ -6,8 +6,8 @@
     <Nullable>enable</Nullable>
     <AssemblyName>LukaDownloader.Core</AssemblyName>
     <RootNamespace>LukaDownloader.Core</RootNamespace>
-    <Version>1.0.5</Version>
-    <InformationalVersion>1.00.05</InformationalVersion>
+    <Version>1.0.6</Version>
+    <InformationalVersion>1.00.06</InformationalVersion>
     <Authors>popking159</Authors>
     <Product>Luka Downloader</Product>
   </PropertyGroup>
