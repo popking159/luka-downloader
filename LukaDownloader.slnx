@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/LukaDownloader.App/LukaDownloader.App.csproj" />
+    <Project Path="src/LukaDownloader.Core/LukaDownloader.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/LukaDownloader.Tests/LukaDownloader.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,82 @@
+<Window x:Class="LukaDownloader.App.Views.SchedulerDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Queues &amp; Scheduler - Luka Downloader"
+        Width="660" Height="440"
+        WindowStartupLocation="CenterOwner">
+    <Grid Margin="16">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="190"/>
+            <ColumnDefinition Width="14"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Column="0" Grid.Row="0">
+            <TextBlock Text="Queues" FontWeight="SemiBold" Margin="0,0,0,6"/>
+            <ListBox x:Name="QueueList" Height="270" Background="{DynamicResource BgInput}" Foreground="{DynamicResource FgPrimary}" SelectionChanged="QueueList_SelectionChanged"/>
+            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                <Button Content="+ Add" Width="90" Margin="0,0,8,0" Click="AddQueue_Click"/>
+                <Button Content="Remove" Width="90" Click="RemoveQueue_Click"/>
+            </StackPanel>
+        </StackPanel>
+
+        <StackPanel x:Name="EditorPanel" Grid.Column="2" Grid.Row="0">
+            <TextBlock Text="Queue Name:" Foreground="{DynamicResource FgSecondary}" Margin="0,0,0,4"/>
+            <TextBox x:Name="NameBox"/>
+
+            <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                <TextBlock Text="Max Concurrent Downloads:" VerticalAlignment="Center" Margin="0,0,8,0" Foreground="{DynamicResource FgSecondary}"/>
+                <TextBox x:Name="MaxConcBox" Width="60"/>
+                <CheckBox x:Name="IsRunningCheck" Content="Active / Running" Margin="18,0,0,0"/>
+            </StackPanel>
+
+            <CheckBox x:Name="ScheduleEnabledCheck" Content="Enable Schedule" Margin="0,16,0,8" FontWeight="SemiBold"/>
+
+            <Grid Margin="16,0,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="130"/>
+                    <ColumnDefinition Width="100"/>
+                    <ColumnDefinition Width="20"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <CheckBox x:Name="StartTimeCheck" Grid.Row="0" Grid.Column="0" Content="Start at (HH:mm):" Margin="0,4"/>
+                <TextBox x:Name="StartTimeBox" Grid.Row="0" Grid.Column="1" Margin="0,4" Text="02:00"/>
+
+                <CheckBox x:Name="StopTimeCheck" Grid.Row="1" Grid.Column="0" Content="Stop at (HH:mm):" Margin="0,4"/>
+                <TextBox x:Name="StopTimeBox" Grid.Row="1" Grid.Column="1" Margin="0,4" Text="07:00"/>
+
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="Repeat:" VerticalAlignment="Center" Margin="0,8,0,0" Foreground="{DynamicResource FgSecondary}"/>
+                <ComboBox x:Name="RepeatCombo" Grid.Row="2" Grid.Column="1" Margin="0,8,0,0">
+                    <ComboBoxItem Content="Once"/>
+                    <ComboBoxItem Content="Daily"/>
+                    <ComboBoxItem Content="Weekdays"/>
+                </ComboBox>
+            </Grid>
+
+            <TextBlock Text="When Queue Completes:" Foreground="{DynamicResource FgSecondary}" Margin="0,18,0,4"/>
+            <ComboBox x:Name="PostActionCombo" Width="220" HorizontalAlignment="Left">
+                <ComboBoxItem Content="Do Nothing"/>
+                <ComboBoxItem Content="Exit Luka Downloader"/>
+                <ComboBoxItem Content="Sleep PC"/>
+                <ComboBoxItem Content="Hibernate PC"/>
+                <ComboBoxItem Content="Shut Down PC"/>
+            </ComboBox>
+        </StackPanel>
+
+        <StackPanel Grid.Column="0" Grid.ColumnSpan="3" Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+            <Button Content="Start Queue Now" Margin="0,0,10,0" Click="StartNow_Click"/>
+            <Button Content="Cancel" Width="90" Margin="0,0,8,0" IsCancel="True"/>
+            <Button Content="Save" Width="100" Style="{StaticResource AccentButton}" Click="Save_Click"/>
+        </StackPanel>
+    </Grid>
+</Window>

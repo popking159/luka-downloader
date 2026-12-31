@@ -1,0 +1,155 @@
+using System.Windows;
+using System.Windows.Controls;
+using LukaDownloader.App.Localization;
+using LukaDownloader.App.Services;
+using LukaDownloader.Core.Engine;
+using LukaDownloader.Core.Models;
+
+namespace LukaDownloader.App.Views;
+
+public partial class SettingsDialog : Window
+{
+    private readonly DownloadManager _manager;
+    private readonly AppSettings _settings;
+
+    public SettingsDialog(DownloadManager manager)
+    {
+        InitializeComponent();
+        _manager = manager;
+        _settings = manager.Settings;
+
+        LangCombo.ItemsSource = LocalizationService.SupportedLanguages;
+        LangCombo.DisplayMemberPath = "DisplayName";
+        LangCombo.SelectedValuePath = "Code";
+        LangCombo.SelectedValue = _settings.Language;
+
+        ThemeCombo.SelectedIndex = _settings.Theme switch
+        {
+            "Light" => 1,
+            "System" => 2,
+            _ => 0
+        };
+
+        AutostartCheck.IsChecked = _settings.StartWithWindows;
+        ClipboardCheck.IsChecked = _settings.MonitorClipboard;
+        MinTrayCheck.IsChecked = _settings.MinimizeToTray;
+        CloseTrayCheck.IsChecked = _settings.CloseToTray;
+        SoundCheck.IsChecked = _settings.PlaySoundOnComplete;
+        NotifyCheck.IsChecked = _settings.ShowNotifications;
+
+        MaxConnBox.Text = _settings.MaxConnectionsPerDownload.ToString();
+        MaxConcBox.Text = _settings.MaxConcurrentDownloads.ToString();
+        RetriesBox.Text = _settings.MaxRetries.ToString();
+        TimeoutBox.Text = _settings.TimeoutSeconds.ToString();
+        GlobalLimitCheck.IsChecked = _settings.GlobalSpeedLimitEnabled;
+        GlobalLimitBox.Text = (_settings.GlobalSpeedLimitBytes / 1024).ToString();
+
+        DefaultFolderBox.Text = _settings.DefaultDownloadFolder;
+        CategoryGrid.ItemsSource = _settings.Categories;
+
+        ProxyEnabledCheck.IsChecked = _settings.ProxyEnabled;
+        ProxyTypeCombo.SelectedIndex = (int)_settings.ProxyType;
+        ProxyHostBox.Text = _settings.ProxyHost;
+        ProxyPortBox.Text = _settings.ProxyPort.ToString();
+        ProxyUserBox.Text = _settings.ProxyUsername ?? string.Empty;
+        ProxyPassBox.Password = _settings.ProxyPassword ?? string.Empty;
+
+        AutoUpdateCheck.IsChecked = _settings.AutoCheckUpdates;
+        AutoToolsCheck.IsChecked = _settings.AutoUpdateTools;
+        BridgePortBox.Text = _settings.BridgePort.ToString();
+
+        RefreshToolsStatus();
+    }
+
+    private void RefreshToolsStatus()
+    {
+        var st = _manager.Tools.GetStatus();
+        YtDlpStatusText.Text = $"yt-dlp.exe: {(st.YtDlpInstalled ? "Installed" : "Not installed")}";
+        FfmpegStatusText.Text = $"ffmpeg.exe: {(st.FfmpegInstalled ? "Installed" : "Not installed")}";
+    }
+
+    private void BrowseDefault_Click(object sender, RoutedEventArgs e)
+    {
+        var picked = WindowsIntegrationService.PickFolder(DefaultFolderBox.Text, "Select default download folder");
+        if (!string.IsNullOrWhiteSpace(picked))
+            DefaultFolderBox.Text = picked;
+    }
+
+    private async void UpdateYtDlp_Click(object sender, RoutedEventArgs e)
+    {
+        UpdateYtDlpBtn.IsEnabled = false;
+        try
+        {
+            await _manager.Tools.UpdateYtDlpAsync(_settings, new Progress<string>(m => ToolLogText.Text = m));
+            RefreshToolsStatus();
+        }
+        catch (Exception ex)
+        {
+            ToolLogText.Text = $"yt-dlp update failed: {ex.Message}";
+        }
+        finally
+        {
+            UpdateYtDlpBtn.IsEnabled = true;
+        }
+    }
+
+    private async void UpdateFfmpeg_Click(object sender, RoutedEventArgs e)
+    {
+        UpdateFfmpegBtn.IsEnabled = false;
+        try
+        {
+            await _manager.Tools.UpdateFfmpegAsync(_settings, new Progress<string>(m => ToolLogText.Text = m));
+            RefreshToolsStatus();
+        }
+        catch (Exception ex)
+        {
+            ToolLogText.Text = $"FFmpeg update failed: {ex.Message}";
+        }
+        finally
+        {
+            UpdateFfmpegBtn.IsEnabled = true;
+        }
+    }
+
+    private async void Save_Click(object sender, RoutedEventArgs e)
+    {
+        if (LangCombo.SelectedValue is string lang) _settings.Language = lang;
+        _settings.Theme = (ThemeCombo.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "Dark";
+
+        _settings.StartWithWindows = AutostartCheck.IsChecked == true;
+        _settings.MonitorClipboard = ClipboardCheck.IsChecked == true;
+        _settings.MinimizeToTray = MinTrayCheck.IsChecked == true;
+        _settings.CloseToTray = CloseTrayCheck.IsChecked == true;
+        _settings.PlaySoundOnComplete = SoundCheck.IsChecked == true;
+        _settings.ShowNotifications = NotifyCheck.IsChecked == true;
+
+        if (int.TryParse(MaxConnBox.Text, out var mc)) _settings.MaxConnectionsPerDownload = Math.Clamp(mc, 1, 32);
+        if (int.TryParse(MaxConcBox.Text, out var conc)) _settings.MaxConcurrentDownloads = Math.Clamp(conc, 1, 20);
+        if (int.TryParse(RetriesBox.Text, out var rt)) _settings.MaxRetries = Math.Clamp(rt, 1, 20);
+        if (int.TryParse(TimeoutBox.Text, out var to)) _settings.TimeoutSeconds = Math.Clamp(to, 5, 300);
+
+        _settings.GlobalSpeedLimitEnabled = GlobalLimitCheck.IsChecked == true;
+        if (long.TryParse(GlobalLimitBox.Text, out var lim)) _settings.GlobalSpeedLimitBytes = Math.Max(0, lim) * 1024;
+
+        if (!string.IsNullOrWhiteSpace(DefaultFolderBox.Text))
+            _settings.DefaultDownloadFolder = DefaultFolderBox.Text.Trim();
+
+        _settings.ProxyEnabled = ProxyEnabledCheck.IsChecked == true;
+        _settings.ProxyType = (ProxyType)Math.Clamp(ProxyTypeCombo.SelectedIndex, 0, 1);
+        _settings.ProxyHost = ProxyHostBox.Text.Trim();
+        if (int.TryParse(ProxyPortBox.Text, out var pp)) _settings.ProxyPort = Math.Clamp(pp, 1, 65535);
+        _settings.ProxyUsername = string.IsNullOrWhiteSpace(ProxyUserBox.Text) ? null : ProxyUserBox.Text.Trim();
+        _settings.ProxyPassword = string.IsNullOrEmpty(ProxyPassBox.Password) ? null : ProxyPassBox.Password;
+
+        _settings.AutoCheckUpdates = AutoUpdateCheck.IsChecked == true;
+        _settings.AutoUpdateTools = AutoToolsCheck.IsChecked == true;
+        if (int.TryParse(BridgePortBox.Text, out var bp)) _settings.BridgePort = Math.Clamp(bp, 1024, 65535);
+
+        await _manager.UpdateSettingsAsync(_settings);
+        WindowsIntegrationService.SetAutostart(_settings.StartWithWindows);
+        LocalizationService.Instance.CurrentLanguage = _settings.Language;
+        ThemeService.Apply(_settings.Theme);
+
+        DialogResult = true;
+    }
+}

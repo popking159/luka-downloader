@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Luka Downloader</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <header>
+    <img src="icons/icon32.png" alt="Luka" />
+    <div>
+      <h1>Luka Downloader</h1>
+      <span id="statusBadge" class="badge offline">Checking...</span>
+    </div>
+  </header>
+
+  <section class="controls">
+    <label class="toggle">
+      <input type="checkbox" id="enabledToggle" />
+      <span>Intercept browser downloads</span>
+    </label>
+    <div class="btn-row">
+      <button id="grabBtn">Grab Page Links</button>
+      <button id="excludeBtn" class="secondary">Exclude Site</button>
+    </div>
+  </section>
+
+  <section class="media-section">
+    <h2>Detected Media Streams</h2>
+    <ul id="mediaList">
+      <li class="empty">No streams detected on this tab yet.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <span id="activeInfo"></span>
+    <a href="#" id="optionsLink">Options</a>
+  </footer>
+
+  <script src="popup.js"></script>
+</body>
+</html>

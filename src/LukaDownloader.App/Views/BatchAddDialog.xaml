@@ -1,0 +1,46 @@
+<Window x:Class="LukaDownloader.App.Views.BatchAddDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Batch Add Downloads - Luka Downloader"
+        Width="660" Height="500"
+        WindowStartupLocation="CenterOwner">
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="130"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,8">
+            <TextBlock Text="Paste URLs (one per line) or wildcards like https://example.com/img_[01-10].jpg:" VerticalAlignment="Center" Foreground="{DynamicResource FgSecondary}"/>
+        </StackPanel>
+
+        <TextBox x:Name="InputBox" Grid.Row="1" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="12"/>
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,10,0,8">
+            <Button Content="Preview Expanded" Click="Preview_Click" Margin="0,0,8,0"/>
+            <Button Content="Import (.txt / .ef2 / .json)" Click="Import_Click" Margin="0,0,8,0"/>
+            <Button Content="Export List" Click="Export_Click" Margin="0,0,12,0"/>
+            <TextBlock x:Name="CountText" VerticalAlignment="Center" Foreground="{DynamicResource AccentBrush}" FontWeight="SemiBold"/>
+        </StackPanel>
+
+        <ListBox x:Name="PreviewList" Grid.Row="3" Background="{DynamicResource BgInput}" Foreground="{DynamicResource FgPrimary}" FontFamily="Consolas" FontSize="12"/>
+
+        <Grid Grid.Row="4" Margin="0,12,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="150"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="0" Text="Queue:" VerticalAlignment="Center" Margin="0,0,8,0" Foreground="{DynamicResource FgSecondary}"/>
+            <ComboBox x:Name="QueueCombo" Grid.Column="1"/>
+            <StackPanel Grid.Column="3" Orientation="Horizontal">
+                <Button Content="Cancel" Width="90" Margin="0,0,8,0" IsCancel="True"/>
+                <Button Content="Add All" Width="110" Style="{StaticResource AccentButton}" Click="AddAll_Click"/>
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Window>

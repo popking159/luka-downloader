@@ -1,0 +1,32 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationIcon>Assets\luka.ico</ApplicationIcon>
+    <AssemblyName>LukaDownloader</AssemblyName>
+    <RootNamespace>LukaDownloader.App</RootNamespace>
+    <Version>1.0.0</Version>
+    <Authors>popking159</Authors>
+    <Product>Luka Downloader</Product>
+    <Company>popking159</Company>
+    <Copyright>Copyright (c) 2026 popking159</Copyright>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\LukaDownloader.Core\LukaDownloader.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\luka.png" />
+    <Resource Include="Assets\luka.ico" />
+    <Content Include="Assets\luka.ico">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
+</Project>

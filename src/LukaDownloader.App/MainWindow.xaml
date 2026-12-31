@@ -1,0 +1,254 @@
+﻿<Window x:Class="LukaDownloader.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="clr-namespace:LukaDownloader.App.Localization"
+        Title="{Binding [AppTitle], Source={x:Static loc:LocalizationService.Instance}}"
+        Icon="/Assets/luka.ico"
+        FlowDirection="{Binding FlowDirection, Source={x:Static loc:LocalizationService.Instance}}"
+        Width="1180" Height="720"
+        MinWidth="860" MinHeight="520"
+        WindowStartupLocation="CenterScreen"
+        AllowDrop="True"
+        Drop="Window_Drop"
+        DragOver="Window_DragOver"
+        Closing="Window_Closing"
+        StateChanged="Window_StateChanged">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Menu Bar -->
+        <Menu Grid.Row="0">
+            <MenuItem Header="{Binding [MenuFile], Source={x:Static loc:LocalizationService.Instance}}">
+                <MenuItem Header="{Binding [AddUrl], Source={x:Static loc:LocalizationService.Instance}}" Click="AddUrl_Click"/>
+                <MenuItem Header="{Binding [BatchAdd], Source={x:Static loc:LocalizationService.Instance}}" Click="BatchAdd_Click"/>
+                <MenuItem Header="{Binding [VideoPlaylist], Source={x:Static loc:LocalizationService.Instance}}" Click="VideoAdd_Click"/>
+                <Separator/>
+                <MenuItem Header="{Binding [ImportList], Source={x:Static loc:LocalizationService.Instance}}" Click="ImportList_Click"/>
+                <MenuItem Header="{Binding [ExportList], Source={x:Static loc:LocalizationService.Instance}}" Click="ExportList_Click"/>
+                <Separator/>
+                <MenuItem Header="{Binding [Exit], Source={x:Static loc:LocalizationService.Instance}}" Click="Exit_Click"/>
+            </MenuItem>
+            <MenuItem Header="{Binding [MenuDownloads], Source={x:Static loc:LocalizationService.Instance}}">
+                <MenuItem Header="{Binding [Resume], Source={x:Static loc:LocalizationService.Instance}}" Click="ResumeSelected_Click"/>
+                <MenuItem Header="{Binding [Pause], Source={x:Static loc:LocalizationService.Instance}}" Click="PauseSelected_Click"/>
+                <MenuItem Header="{Binding [Stop], Source={x:Static loc:LocalizationService.Instance}}" Click="StopSelected_Click"/>
+                <Separator/>
+                <MenuItem Header="{Binding [ResumeAll], Source={x:Static loc:LocalizationService.Instance}}" Click="ResumeAll_Click"/>
+                <MenuItem Header="{Binding [PauseAll], Source={x:Static loc:LocalizationService.Instance}}" Click="PauseAll_Click"/>
+                <Separator/>
+                <MenuItem Header="{Binding [Delete], Source={x:Static loc:LocalizationService.Instance}}" Click="DeleteSelected_Click"/>
+                <MenuItem Header="{Binding [DeleteWithFile], Source={x:Static loc:LocalizationService.Instance}}" Click="DeleteWithFile_Click"/>
+            </MenuItem>
+            <MenuItem Header="{Binding [MenuTools], Source={x:Static loc:LocalizationService.Instance}}">
+                <MenuItem Header="{Binding [SiteGrabber], Source={x:Static loc:LocalizationService.Instance}}" Click="SiteGrabber_Click"/>
+                <MenuItem Header="{Binding [Scheduler], Source={x:Static loc:LocalizationService.Instance}}" Click="Scheduler_Click"/>
+                <MenuItem Header="{Binding [BrowserSetup], Source={x:Static loc:LocalizationService.Instance}}" Click="BrowserSetup_Click"/>
+                <Separator/>
+                <MenuItem Header="{Binding [Settings], Source={x:Static loc:LocalizationService.Instance}}" Click="Settings_Click"/>
+            </MenuItem>
+            <MenuItem Header="{Binding [MenuView], Source={x:Static loc:LocalizationService.Instance}}">
+                <MenuItem Header="{Binding [ToggleTheme], Source={x:Static loc:LocalizationService.Instance}}" Click="ToggleTheme_Click"/>
+            </MenuItem>
+            <MenuItem x:Name="LanguageMenu" Header="{Binding [MenuLanguage], Source={x:Static loc:LocalizationService.Instance}}"/>
+            <MenuItem Header="{Binding [MenuHelp], Source={x:Static loc:LocalizationService.Instance}}">
+                <MenuItem Header="{Binding [About], Source={x:Static loc:LocalizationService.Instance}}" Click="About_Click"/>
+            </MenuItem>
+        </Menu>
+
+        <!-- Modern Toolbar -->
+        <Border Grid.Row="1" Background="{DynamicResource BgSecondary}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="0,1,0,1" Padding="10,8">
+            <DockPanel>
+                <WrapPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Style="{StaticResource AccentButton}" Margin="0,0,6,0" Click="AddUrl_Click">
+                        <TextBlock Text="{Binding [AddUrl], Source={x:Static loc:LocalizationService.Instance}}"/>
+                    </Button>
+                    <Button Margin="0,0,6,0" Click="VideoAdd_Click">
+                        <TextBlock Text="{Binding [VideoPlaylist], Source={x:Static loc:LocalizationService.Instance}}"/>
+                    </Button>
+                    <Button Margin="0,0,6,0" Click="BatchAdd_Click">
+                        <TextBlock Text="{Binding [BatchAdd], Source={x:Static loc:LocalizationService.Instance}}"/>
+                    </Button>
+                    <Button Margin="0,0,12,0" Click="SiteGrabber_Click">
+                        <TextBlock Text="{Binding [SiteGrabber], Source={x:Static loc:LocalizationService.Instance}}"/>
+                    </Button>
+
+                    <Button Margin="0,0,4,0" Click="ResumeSelected_Click">
+                        <TextBlock Text="{Binding [Resume], Source={x:Static loc:LocalizationService.Instance}}"/>
+                    </Button>
+                    <Button Margin="0,0,4,0" Click="PauseSelected_Click">
+                        <TextBlock Text="{Binding [Pause], Source={x:Static loc:LocalizationService.Instance}}"/>
+                    </Button>
+                    <Button Margin="0,0,4,0" Click="StopSelected_Click">
+                        <TextBlock Text="{Binding [Stop], Source={x:Static loc:LocalizationService.Instance}}"/>
+                    </Button>
+                    <Button Margin="0,0,12,0" Click="DeleteSelected_Click">
+                        <TextBlock Text="{Binding [Delete], Source={x:Static loc:LocalizationService.Instance}}"/>
+                    </Button>
+
+                    <Button Margin="0,0,4,0" Click="Scheduler_Click">
+                        <TextBlock Text="{Binding [Scheduler], Source={x:Static loc:LocalizationService.Instance}}"/>
+                    </Button>
+                    <Button x:Name="SpeedLimitBtn" Margin="0,0,4,0" Click="ToggleSpeedLimit_Click">
+                        <TextBlock x:Name="SpeedLimitBtnText" Text="Limit: OFF"/>
+                    </Button>
+                    <Button Margin="0,0,4,0" Click="BrowserSetup_Click">
+                        <TextBlock Text="{Binding [BrowserSetup], Source={x:Static loc:LocalizationService.Instance}}"/>
+                    </Button>
+                    <Button Margin="0,0,4,0" Click="Settings_Click">
+                        <TextBlock Text="{Binding [Settings], Source={x:Static loc:LocalizationService.Instance}}"/>
+                    </Button>
+                    <Button Click="ToggleTheme_Click" ToolTip="Toggle Dark / Light theme">
+                        <TextBlock Text="◐"/>
+                    </Button>
+                </WrapPanel>
+
+                <TextBox x:Name="SearchBox" DockPanel.Dock="Right" Width="210" HorizontalAlignment="Right" VerticalAlignment="Center"
+                         TextChanged="SearchBox_TextChanged"
+                         ToolTip="{Binding [SearchPlaceholder], Source={x:Static loc:LocalizationService.Instance}}"/>
+            </DockPanel>
+        </Border>
+
+        <!-- Main Workspace -->
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="210"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Sidebar -->
+            <Border Grid.Column="0" Background="{DynamicResource BgSecondary}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="0,0,1,0" Padding="8,10">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <TextBlock Text="{Binding [Categories], Source={x:Static loc:LocalizationService.Instance}}"
+                                   FontSize="11" FontWeight="Bold" Foreground="{DynamicResource FgMuted}" Margin="8,4,8,6"/>
+                        <ListBox x:Name="CategoryList" Background="Transparent" BorderThickness="0" SelectionChanged="Sidebar_SelectionChanged">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel Margin="4,3" LastChildFill="True">
+                                        <Border DockPanel.Dock="Right" Background="{DynamicResource BgSurface}" CornerRadius="8" Padding="6,1" Margin="6,0,0,0">
+                                            <TextBlock Text="{Binding Count}" FontSize="11" Foreground="{DynamicResource FgSecondary}"/>
+                                        </Border>
+                                        <TextBlock Text="{Binding Icon}" Width="20" FontSize="13"/>
+                                        <TextBlock Text="{Binding Label}" Foreground="{DynamicResource FgPrimary}" VerticalAlignment="Center"/>
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+
+                        <TextBlock Text="{Binding [Queues], Source={x:Static loc:LocalizationService.Instance}}"
+                                   FontSize="11" FontWeight="Bold" Foreground="{DynamicResource FgMuted}" Margin="8,14,8,6"/>
+                        <ListBox x:Name="QueueList" Background="Transparent" BorderThickness="0" SelectionChanged="QueueList_SelectionChanged">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel Margin="4,3" LastChildFill="True">
+                                        <Border DockPanel.Dock="Right" Background="{DynamicResource BgSurface}" CornerRadius="8" Padding="6,1" Margin="6,0,0,0">
+                                            <TextBlock Text="{Binding Count}" FontSize="11" Foreground="{DynamicResource FgSecondary}"/>
+                                        </Border>
+                                        <TextBlock Text="☰" Width="20" FontSize="12" Foreground="{DynamicResource AccentBrush}"/>
+                                        <TextBlock Text="{Binding Label}" Foreground="{DynamicResource FgPrimary}" VerticalAlignment="Center"/>
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+
+            <!-- Downloads Grid -->
+            <DataGrid x:Name="DownloadsGrid" Grid.Column="1"
+                      AutoGenerateColumns="False"
+                      IsReadOnly="True"
+                      CanUserAddRows="False"
+                      SelectionMode="Extended"
+                      SelectionUnit="FullRow"
+                      BorderThickness="0"
+                      SelectionChanged="DownloadsGrid_SelectionChanged"
+                      MouseDoubleClick="DownloadsGrid_MouseDoubleClick"
+                      KeyDown="DownloadsGrid_KeyDown">
+                <DataGrid.ContextMenu>
+                    <ContextMenu x:Name="RowContextMenu" Opened="RowContextMenu_Opened">
+                        <MenuItem Header="{Binding [Resume], Source={x:Static loc:LocalizationService.Instance}}" Click="ResumeSelected_Click"/>
+                        <MenuItem Header="{Binding [Pause], Source={x:Static loc:LocalizationService.Instance}}" Click="PauseSelected_Click"/>
+                        <MenuItem Header="{Binding [Stop], Source={x:Static loc:LocalizationService.Instance}}" Click="StopSelected_Click"/>
+                        <Separator/>
+                        <MenuItem Header="{Binding [CtxOpenFile], Source={x:Static loc:LocalizationService.Instance}}" Click="OpenFile_Click"/>
+                        <MenuItem Header="{Binding [CtxOpenFolder], Source={x:Static loc:LocalizationService.Instance}}" Click="OpenFolder_Click"/>
+                        <Separator/>
+                        <MenuItem Header="{Binding [CtxRefreshLink], Source={x:Static loc:LocalizationService.Instance}}" Click="RefreshLink_Click"/>
+                        <MenuItem Header="{Binding [CtxVerifyChecksum], Source={x:Static loc:LocalizationService.Instance}}" Click="VerifyChecksum_Click"/>
+                        <MenuItem x:Name="MoveQueueMenu" Header="{Binding [CtxMoveToQueue], Source={x:Static loc:LocalizationService.Instance}}"/>
+                        <MenuItem Header="{Binding [CtxCopyUrl], Source={x:Static loc:LocalizationService.Instance}}" Click="CopyUrl_Click"/>
+                        <MenuItem Header="{Binding [CtxProperties], Source={x:Static loc:LocalizationService.Instance}}" Click="Properties_Click"/>
+                        <Separator/>
+                        <MenuItem Header="{Binding [CtxRemove], Source={x:Static loc:LocalizationService.Instance}}" Click="DeleteSelected_Click"/>
+                        <MenuItem Header="{Binding [DeleteWithFile], Source={x:Static loc:LocalizationService.Instance}}" Click="DeleteWithFile_Click"/>
+                    </ContextMenu>
+                </DataGrid.ContextMenu>
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="File Name" Binding="{Binding FileName}" Width="260"/>
+                    <DataGridTextColumn Header="Size" Binding="{Binding SizeText}" Width="90"/>
+                    <DataGridTextColumn Header="Status" Binding="{Binding StatusText}" Width="125"/>
+                    <DataGridTemplateColumn Header="Progress" Width="150">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <Grid Margin="6,0">
+                                    <ProgressBar Minimum="0" Maximum="100" Value="{Binding ProgressPercent, Mode=OneWay}" Height="16"/>
+                                    <TextBlock Text="{Binding ProgressLabel}" FontSize="11" FontWeight="SemiBold"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="White"/>
+                                </Grid>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTextColumn Header="Speed" Binding="{Binding SpeedText}" Width="95"/>
+                    <DataGridTextColumn Header="ETA" Binding="{Binding EtaText}" Width="80"/>
+                    <DataGridTextColumn Header="Conn." Binding="{Binding ConnectionsText}" Width="60"/>
+                    <DataGridTextColumn Header="Category" Binding="{Binding Category}" Width="95"/>
+                    <DataGridTextColumn Header="Queue" Binding="{Binding QueueName}" Width="105"/>
+                    <DataGridTextColumn Header="Date Added" Binding="{Binding DateAddedText}" Width="125"/>
+                </DataGrid.Columns>
+            </DataGrid>
+        </Grid>
+
+        <!-- Bottom Live Segment Visualizer -->
+        <Border Grid.Row="3" Background="{DynamicResource BgSecondary}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="0,1,0,0" Padding="12,8" Height="74">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <DockPanel Grid.Row="0" Margin="0,0,0,6">
+                    <TextBlock x:Name="SelectedInfoText" DockPanel.Dock="Right" Foreground="{DynamicResource FgSecondary}" FontSize="11"/>
+                    <TextBlock Text="{Binding [DetailsSegments], Source={x:Static loc:LocalizationService.Instance}}"
+                               FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource FgMuted}"/>
+                </DockPanel>
+                <Border Grid.Row="1" Background="{DynamicResource BgInput}" CornerRadius="4" Padding="2" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1">
+                    <Grid x:Name="SegmentsCanvasGrid" Height="22"/>
+                </Border>
+            </Grid>
+        </Border>
+
+        <!-- Status Bar -->
+        <StatusBar Grid.Row="4" Padding="10,4">
+            <StatusBarItem>
+                <TextBlock x:Name="TotalSpeedStatus" Text="Total Speed: 0 B/s" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}"/>
+            </StatusBarItem>
+            <Separator/>
+            <StatusBarItem>
+                <TextBlock x:Name="ActiveCountStatus" Text="Active: 0"/>
+            </StatusBarItem>
+            <Separator/>
+            <StatusBarItem>
+                <TextBlock x:Name="BridgeStatus" Text="Bridge: Starting..."/>
+            </StatusBarItem>
+            <StatusBarItem HorizontalAlignment="Right">
+                <TextBlock x:Name="TotalCountStatus" Text="0 items"/>
+            </StatusBarItem>
+        </StatusBar>
+    </Grid>
+</Window>
