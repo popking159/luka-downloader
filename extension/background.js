@@ -28,7 +28,10 @@ async function loadBundledConfig() {
     if (cfg && typeof cfg.token === "string" && cfg.token.trim().length > 0) {
       return {
         port: typeof cfg.port === "number" && cfg.port >= 1024 && cfg.port <= 65535 ? cfg.port : 9654,
-        token: cfg.token.trim()
+        token: cfg.token.trim(),
+        interceptExtensions: Array.isArray(cfg.interceptExtensions)
+          ? cfg.interceptExtensions.map((e) => String(e).trim().toLowerCase()).filter(Boolean)
+          : null
       };
     }
   } catch {
@@ -41,13 +44,26 @@ async function applyBundledConfigIfNeeded(forceIfChanged = false) {
   const bundled = await loadBundledConfig();
   if (!bundled) return null;
   const current = await new Promise((resolve) => {
-    api.storage.local.get({ port: 9654, token: "" }, resolve);
+    api.storage.local.get({ port: 9654, token: "", interceptExtensions: DEFAULT_SETTINGS.interceptExtensions }, resolve);
   });
+
+  const patch = {};
   if (!current.token || (forceIfChanged && (current.token !== bundled.token || current.port !== bundled.port))) {
-    await new Promise((resolve) => {
-      api.storage.local.set({ port: bundled.port, token: bundled.token }, resolve);
-    });
-    return bundled;
+    patch.port = bundled.port;
+    patch.token = bundled.token;
+  }
+
+  if (bundled.interceptExtensions && bundled.interceptExtensions.length > 0) {
+    const existing = Array.isArray(current.interceptExtensions) ? current.interceptExtensions : [];
+    const merged = Array.from(new Set([...existing.map((e) => e.toLowerCase()), ...bundled.interceptExtensions]));
+    if (merged.length !== existing.length) {
+      patch.interceptExtensions = merged;
+    }
+  }
+
+  if (Object.keys(patch).length > 0) {
+    await new Promise((resolve) => api.storage.local.set(patch, resolve));
+    return { ...current, ...patch };
   }
   return null;
 }

@@ -60,6 +60,20 @@ public class AppSettings
         new QueueConfig { Name = "Night Queue", MaxConcurrentDownloads = 2, IsRunning = false, ScheduleEnabled = true, StartTimeEnabled = true, StartTime = new(2, 0, 0), StopTimeEnabled = true, StopTime = new(7, 0, 0) }
     ];
 
+    public List<string> GetAllCapturedExtensions()
+    {
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var list = new List<string>();
+        foreach (var ext in ClipboardExtensions.Concat(Categories.SelectMany(c => c.Extensions)))
+        {
+            var normalized = ext.Trim().ToLowerInvariant();
+            if (normalized.Length == 0) continue;
+            if (!normalized.StartsWith('.')) normalized = "." + normalized;
+            if (seen.Add(normalized)) list.Add(normalized);
+        }
+        return list;
+    }
+
     public static string GetDefaultDownloadsFolder()
     {
         var userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);

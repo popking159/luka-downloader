@@ -35,14 +35,25 @@ public static class BrowserExtensionService
     /// Writes bridge-config.json into the extension directory (and builds a ready-to-load
     /// extension-firefox folder) so browser extensions pair automatically with zero manual pasting.
     /// </summary>
-    public static string? SyncBridgeConfig(int port, string token)
+    public static string? SyncBridgeConfig(int port, string token, IEnumerable<string>? interceptExtensions = null)
     {
         var extDir = FindExtensionDirectory();
         if (string.IsNullOrWhiteSpace(extDir)) return null;
 
         try
         {
-            var json = JsonSerializer.Serialize(new { port, token }, JsonOptions);
+            var extList = interceptExtensions?
+                .Select(e => e.Trim().ToLowerInvariant())
+                .Where(e => e.Length > 0)
+                .Select(e => e.StartsWith('.') ? e : "." + e)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            object payload = extList is { Count: > 0 }
+                ? new { port, token, interceptExtensions = extList }
+                : new { port, token };
+
+            var json = JsonSerializer.Serialize(payload, JsonOptions);
             var cfgPath = Path.Combine(extDir, "bridge-config.json");
             File.WriteAllText(cfgPath, json);
 
@@ -133,9 +144,9 @@ public static class BrowserExtensionService
         return result;
     }
 
-    public static string LaunchBrowserExtensionSetup(DetectedBrowser browser, int port, string token)
+    public static string LaunchBrowserExtensionSetup(DetectedBrowser browser, int port, string token, IEnumerable<string>? interceptExtensions = null)
     {
-        var extDir = SyncBridgeConfig(port, token)
+        var extDir = SyncBridgeConfig(port, token, interceptExtensions)
             ?? throw new DirectoryNotFoundException("Could not locate the Luka Downloader extension folder.");
 
         var pathToCopy = browser.IsFirefox

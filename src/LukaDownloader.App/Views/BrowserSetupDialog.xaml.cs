@@ -17,7 +17,7 @@ public partial class BrowserSetupDialog : Window
         _manager = manager;
         _bridge = bridge;
 
-        var extDir = BrowserExtensionService.SyncBridgeConfig(_bridge.IsRunning ? _bridge.Port : manager.Settings.BridgePort, manager.Settings.BridgeToken);
+        var extDir = BrowserExtensionService.SyncBridgeConfig(_bridge.IsRunning ? _bridge.Port : manager.Settings.BridgePort, manager.Settings.BridgeToken, manager.Settings.GetAllCapturedExtensions());
         ExtPathBox.Text = extDir ?? "Extension folder not found";
         TokenBox.Text = manager.Settings.BridgeToken;
 
@@ -63,7 +63,7 @@ public partial class BrowserSetupDialog : Window
         try
         {
             var port = _bridge.IsRunning ? _bridge.Port : _manager.Settings.BridgePort;
-            var copiedPath = BrowserExtensionService.LaunchBrowserExtensionSetup(browser, port, _manager.Settings.BridgeToken);
+            var copiedPath = BrowserExtensionService.LaunchBrowserExtensionSetup(browser, port, _manager.Settings.BridgeToken, _manager.Settings.GetAllCapturedExtensions());
             ExtPathBox.Text = BrowserExtensionService.FindExtensionDirectory() ?? copiedPath;
             ActionHintText.Text = browser.IsFirefox
                 ? $"Opened {browser.Name} and copied Firefox manifest path! Click 'Load Temporary Add-on', press Ctrl+V, then Enter."
@@ -114,7 +114,7 @@ public partial class BrowserSetupDialog : Window
         var found = BrowserExtensionService.FindExtensionDirectory();
         if (found is not null)
         {
-            BrowserExtensionService.SyncBridgeConfig(_bridge.IsRunning ? _bridge.Port : _manager.Settings.BridgePort, _manager.Settings.BridgeToken);
+            BrowserExtensionService.SyncBridgeConfig(_bridge.IsRunning ? _bridge.Port : _manager.Settings.BridgePort, _manager.Settings.BridgeToken, _manager.Settings.GetAllCapturedExtensions());
             WindowsIntegrationService.OpenFolder(found);
         }
         else

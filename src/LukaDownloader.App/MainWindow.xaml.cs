@@ -51,7 +51,7 @@ public partial class MainWindow : Window
         _clipboard = new ClipboardMonitorService
         {
             IsEnabled = () => _manager.Settings.MonitorClipboard,
-            GetExtensions = () => _manager.Settings.ClipboardExtensions
+            GetExtensions = () => _manager.Settings.GetAllCapturedExtensions()
         };
         _clipboard.UrlDetected += url => Dispatcher.Invoke(() => OnClipboardUrlDetected(url));
 
@@ -87,7 +87,7 @@ public partial class MainWindow : Window
         try
         {
             _bridge.Start(_manager.Settings.BridgePort);
-            BrowserExtensionService.SyncBridgeConfig(_bridge.Port, _manager.Settings.BridgeToken);
+            BrowserExtensionService.SyncBridgeConfig(_bridge.Port, _manager.Settings.BridgeToken, _manager.Settings.GetAllCapturedExtensions());
             BridgeStatus.Text = $"{LocalizationService.Instance["StatusBridge"]}: {LocalizationService.Instance["Online"]} (127.0.0.1:{_bridge.Port})";
         }
         catch (Exception ex)
@@ -265,6 +265,22 @@ public partial class MainWindow : Window
             new() { Key = "Images", Icon = "🖼", Label = loc["CatImages"], Count = all.Count(x => x.Category == "Images") },
             new() { Key = "Torrents", Icon = "🧲", Label = loc["CatTorrents"], Count = all.Count(x => x.Category == "Torrents") }
         };
+
+        // Append any user-defined custom categories dynamically
+        var builtIn = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "Videos", "Music", "Compressed", "Documents", "Programs", "Images", "Torrents"
+        };
+        foreach (var custom in _manager.Settings.Categories.Where(c => !builtIn.Contains(c.Name)))
+        {
+            cats.Add(new SidebarItemViewModel
+            {
+                Key = custom.Name,
+                Icon = "📁",
+                Label = custom.Name,
+                Count = all.Count(x => x.Category.Equals(custom.Name, StringComparison.OrdinalIgnoreCase))
+            });
+        }
 
         CategoryList.ItemsSource = cats;
 
@@ -567,6 +583,21 @@ public partial class MainWindow : Window
     }
 
     private void ToggleSpeedLimit_Click(object sender, RoutedEventArgs e) => ToggleSpeedLimit();
+
+    private void FileTypes_Click(object sender, RoutedEventArgs e)
+    {
+        var oldPort = _manager.Settings.BridgePort;
+        var dlg = new SettingsDialog(_manager, initialTab: 2) { Owner = this };
+        if (dlg.ShowDialog() == true)
+        {
+            SyncSelectorStates();
+            RefreshLocalizedLabels();
+            RefreshSpeedLimitButton();
+            RefreshSidebar();
+            if (_manager.Settings.BridgePort != oldPort)
+                StartBridge();
+        }
+    }
 
     private void BrowserSetup_Click(object sender, RoutedEventArgs e)
     {

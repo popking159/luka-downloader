@@ -49,6 +49,7 @@
                 <MenuItem Header="{Binding [SiteGrabber], Source={x:Static loc:LocalizationService.Instance}}" Click="SiteGrabber_Click"/>
                 <MenuItem Header="{Binding [TorrentsWindow], Source={x:Static loc:LocalizationService.Instance}}" Click="TorrentsWindow_Click"/>
                 <MenuItem Header="{Binding [Scheduler], Source={x:Static loc:LocalizationService.Instance}}" Click="Scheduler_Click"/>
+                <MenuItem Header="{Binding [MenuFileTypes], Source={x:Static loc:LocalizationService.Instance}}" Click="FileTypes_Click"/>
                 <MenuItem Header="{Binding [BrowserSetup], Source={x:Static loc:LocalizationService.Instance}}" Click="BrowserSetup_Click"/>
                 <Separator/>
                 <MenuItem Header="{Binding [Settings], Source={x:Static loc:LocalizationService.Instance}}" Click="Settings_Click"/>

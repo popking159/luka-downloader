@@ -43,7 +43,7 @@ jobs:
           if ("${{ github.ref_type }}" -eq "tag") {
             $v = "${{ github.ref_name }}".TrimStart('v', 'V')
           } else {
-            $v = "1.00.03"
+            $v = "1.00.04"
           }
           echo "version=$v" >> $env:GITHUB_OUTPUT
 

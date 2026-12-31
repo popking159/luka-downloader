@@ -78,4 +78,22 @@ public class ChecksumAndFilenameTests
             Directory.Delete(tempDir, true);
         }
     }
+
+    [Fact]
+    public void FilenameResolver_ParsesCustomExtensionsAndMatchesCustomCategory()
+    {
+        var parsed = FilenameResolver.ParseExtensions("pkg, .IPK; nsp *.bin .pkg");
+        Assert.Equal([".pkg", ".ipk", ".nsp", ".bin"], parsed);
+
+        var rules = CategoryRule.CreateDefaults(@"C:\Downloads");
+        rules.Add(new CategoryRule
+        {
+            Name = "PS5 Games",
+            FolderPath = @"D:\Games",
+            Extensions = parsed
+        });
+
+        Assert.Equal("PS5 Games", FilenameResolver.ResolveCategoryName("my_game.pkg", rules));
+        Assert.Equal("PS5 Games", FilenameResolver.ResolveCategoryName("https://cdn.example.com/app.ipk", rules));
+    }
 }

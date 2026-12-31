@@ -223,6 +223,23 @@ public static partial class FilenameResolver
         return rules.FirstOrDefault(r => r.Extensions.Any(e => e.Equals(ext, StringComparison.OrdinalIgnoreCase)));
     }
 
+    public static List<string> ParseExtensions(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return [];
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var result = new List<string>();
+        foreach (var token in raw.Split([',', ';', ' ', '\t', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries))
+        {
+            var ext = token.Trim().Trim('*').ToLowerInvariant();
+            if (ext.Length == 0) continue;
+            if (!ext.StartsWith('.')) ext = "." + ext;
+            if (ext.Length < 2 || ext.Length > 20) continue;
+            if (ext.Skip(1).Any(c => !char.IsLetterOrDigit(c) && c is not ('-' or '_' or '.'))) continue;
+            if (seen.Add(ext)) result.Add(ext);
+        }
+        return result;
+    }
+
     public static string ResolveCategoryName(string fileNameOrUrl, IEnumerable<CategoryRule> rules)
         => MatchCategory(fileNameOrUrl, rules)?.Name ?? "Other";
 
