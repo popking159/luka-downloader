@@ -4,7 +4,11 @@
         Title="Torrent Manager &amp; Details - Luka Downloader"
         Width="980" Height="640"
         MinWidth="760" MinHeight="480"
-        WindowStartupLocation="CenterOwner">
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource BgPrimary}"
+        Foreground="{DynamicResource FgPrimary}"
+        FontFamily="Segoe UI"
+        FontSize="13">
     <Grid Margin="14">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>

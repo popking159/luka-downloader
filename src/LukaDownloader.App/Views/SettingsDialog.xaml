@@ -2,9 +2,13 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Settings - Luka Downloader"
-        Width="760" Height="620"
+        Width="780" Height="680"
         MinWidth="680" MinHeight="520"
-        WindowStartupLocation="CenterOwner">
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource BgPrimary}"
+        Foreground="{DynamicResource FgPrimary}"
+        FontFamily="Segoe UI"
+        FontSize="13">
     <Grid Margin="16">
         <Grid.RowDefinitions>
             <RowDefinition Height="*"/>
@@ -101,7 +105,7 @@
                             <TextBlock Text="Categories &amp; File Extensions (double-click to edit inline):" VerticalAlignment="Center" FontWeight="SemiBold"/>
                         </DockPanel>
 
-                        <DataGrid x:Name="CategoryGrid" Height="185" AutoGenerateColumns="False" CanUserAddRows="False">
+                        <DataGrid x:Name="CategoryGrid" Height="165" AutoGenerateColumns="False" CanUserAddRows="False">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="Category" Binding="{Binding Name, UpdateSourceTrigger=PropertyChanged}" Width="120"/>
                                 <DataGridTextColumn Header="File Types (comma-separated)" Binding="{Binding ExtensionsText, UpdateSourceTrigger=PropertyChanged}" Width="240"/>

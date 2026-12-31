@@ -4,6 +4,10 @@
         Title="About Luka Downloader"
         Width="440" Height="370"
         WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource BgPrimary}"
+        Foreground="{DynamicResource FgPrimary}"
+        FontFamily="Segoe UI"
+        FontSize="13"
         ResizeMode="NoResize">
     <StackPanel Margin="24" HorizontalAlignment="Center" VerticalAlignment="Center">
         <Image Source="/Assets/luka.png" Width="76" Height="76" HorizontalAlignment="Center" Margin="0,0,0,12"/>

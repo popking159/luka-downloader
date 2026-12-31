@@ -6,6 +6,7 @@ using LukaDownloader.App.Localization;
 using LukaDownloader.App.Services;
 using LukaDownloader.App.Views;
 using LukaDownloader.Core.Engine;
+using LukaDownloader.Core.Models;
 
 namespace LukaDownloader.App;
 
@@ -62,6 +63,14 @@ public partial class App : System.Windows.Application
         if (e.Args.Any(a => a.Equals("--self-test", StringComparison.OrdinalIgnoreCase)))
         {
             var code = await RunSelfTestAsync();
+            Shutdown(code);
+            return;
+        }
+
+        var previewIdx = Array.FindIndex(e.Args, a => a.Equals("--render-preview", StringComparison.OrdinalIgnoreCase));
+        if (previewIdx >= 0 && previewIdx + 1 < e.Args.Length)
+        {
+            var code = await RenderThemePreviewsAsync(e.Args[previewIdx + 1]);
             Shutdown(code);
             return;
         }
@@ -171,6 +180,120 @@ public partial class App : System.Windows.Application
         {
             LogCrash("SelfTest", ex);
             Console.Error.WriteLine($"SELF-TEST FAILED: {ex}");
+            return 1;
+        }
+        finally
+        {
+            try { if (Directory.Exists(tempDir)) Directory.Delete(tempDir, recursive: true); } catch { /* ignore */ }
+        }
+    }
+
+    private async Task<int> RenderThemePreviewsAsync(string outputDir)
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), $"luka_preview_{Guid.NewGuid():N}");
+        try
+        {
+            Directory.CreateDirectory(outputDir);
+            var store = new StateStore(tempDir);
+            await using var manager = new DownloadManager(store);
+            await manager.InitializeAsync();
+
+            manager.AddDownload(new DownloadItem
+            {
+                Url = "https://example.com/ubuntu-24.04-desktop-amd64.iso",
+                FileName = "ubuntu-24.04-desktop-amd64.iso",
+                Category = "Compressed",
+                TotalBytes = 5_800_000_000,
+                DownloadedBytes = 3_940_000_000,
+                SpeedBytesPerSec = 14_500_000,
+                EtaSeconds = 128,
+                ConnectionCount = 16,
+                ActiveConnections = 16,
+                Status = DownloadStatus.Downloading
+            }, startNow: false);
+            manager.GetAllItems()[0].Status = DownloadStatus.Downloading;
+
+            manager.AddDownload(new DownloadItem
+            {
+                Url = "https://example.com/sample-4k-video.mp4",
+                FileName = "sample-4k-video.mp4",
+                Category = "Videos",
+                TotalBytes = 420_000_000,
+                DownloadedBytes = 420_000_000,
+                Status = DownloadStatus.Completed
+            }, startNow: false);
+            manager.GetAllItems()[0].Status = DownloadStatus.Completed;
+
+            manager.AddDownload(new DownloadItem
+            {
+                Url = "https://example.com/project-backup.7z",
+                FileName = "project-backup.7z",
+                Category = "Compressed",
+                TotalBytes = 1_250_000_000,
+                DownloadedBytes = 310_000_000,
+                Status = DownloadStatus.Paused
+            }, startNow: false);
+
+            var mainWindow = new MainWindow(manager);
+            mainWindow.Width = 1180;
+            mainWindow.Height = 720;
+            mainWindow.Left = -4000;
+            mainWindow.Top = -4000;
+            mainWindow.Show();
+
+            foreach (var theme in ThemeService.AvailableThemes)
+            {
+                ThemeService.Apply(theme.Id);
+                mainWindow.UpdateLayout();
+                await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Render);
+                await Task.Delay(120);
+
+                var rtb = new System.Windows.Media.Imaging.RenderTargetBitmap(
+                    (int)mainWindow.ActualWidth,
+                    (int)mainWindow.ActualHeight,
+                    96, 96,
+                    System.Windows.Media.PixelFormats.Pbgra32);
+                rtb.Render(mainWindow);
+
+                var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
+                encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(rtb));
+                await using var fs = File.Create(Path.Combine(outputDir, $"{theme.Id}.png"));
+                encoder.Save(fs);
+            }
+
+            // Also render SettingsDialog (File Types & Folders tab) on MidnightNeon
+            ThemeService.Apply("MidnightNeon");
+            var settingsDlg = new SettingsDialog(manager, initialTab: 2)
+            {
+                Width = 780,
+                Height = 680,
+                Left = -4000,
+                Top = -4000
+            };
+            settingsDlg.Show();
+            settingsDlg.UpdateLayout();
+            await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Render);
+            await Task.Delay(120);
+
+            var srtb = new System.Windows.Media.Imaging.RenderTargetBitmap(
+                (int)settingsDlg.ActualWidth,
+                (int)settingsDlg.ActualHeight,
+                96, 96,
+                System.Windows.Media.PixelFormats.Pbgra32);
+            srtb.Render(settingsDlg);
+            var sEnc = new System.Windows.Media.Imaging.PngBitmapEncoder();
+            sEnc.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(srtb));
+            await using (var sfs = File.Create(Path.Combine(outputDir, "Settings_MidnightNeon.png")))
+                sEnc.Save(sfs);
+
+            settingsDlg.Close();
+            Console.WriteLine("PREVIEWS OK");
+            return 0;
+        }
+        catch (Exception ex)
+        {
+            LogCrash("RenderThemePreviews", ex);
+            Console.Error.WriteLine($"PREVIEWS FAILED: {ex}");
             return 1;
         }
         finally

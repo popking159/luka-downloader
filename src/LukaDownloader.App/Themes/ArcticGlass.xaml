@@ -1,13 +1,15 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <!-- Premium Theme 4: Arctic Glass (Crisp Frosted Pearl + High-Contrast Royal Sapphire) -->
-    <SolidColorBrush x:Key="BgPrimary" Color="#F1F5FB"/>
+    <!-- Premium Theme 4: Arctic Glass (Crisp Frosted Pearl + Royal Sapphire) -->
+    <SolidColorBrush x:Key="BgPrimary" Color="#EEF3F9"/>
     <SolidColorBrush x:Key="BgSecondary" Color="#FFFFFF"/>
     <SolidColorBrush x:Key="BgSurface" Color="#E2E8F0"/>
     <SolidColorBrush x:Key="BgSurfaceHover" Color="#CBD5E1"/>
     <SolidColorBrush x:Key="BgPopup" Color="#FFFFFF"/>
     <SolidColorBrush x:Key="BgInput" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="HeaderBgBrush" Color="#F1F5F9"/>
     <SolidColorBrush x:Key="BorderBrushSubtle" Color="#94A3B8"/>
+    <SolidColorBrush x:Key="BorderFocusBrush" Color="#4F46E5"/>
     <SolidColorBrush x:Key="FgPrimary" Color="#0F172A"/>
     <SolidColorBrush x:Key="FgSecondary" Color="#334155"/>
     <SolidColorBrush x:Key="FgMuted" Color="#475569"/>
@@ -21,6 +23,10 @@
     <SolidColorBrush x:Key="SelectionBrush" Color="#BFDBFE"/>
     <SolidColorBrush x:Key="RowAltBrush" Color="#F8FAFC"/>
     <SolidColorBrush x:Key="ProgressTextBrush" Color="#0F172A"/>
+    <SolidColorBrush x:Key="ScrollTrackBrush" Color="#E2E8F0"/>
+    <SolidColorBrush x:Key="ScrollThumbBrush" Color="#94A3B8"/>
+    <SolidColorBrush x:Key="ScrollThumbHoverBrush" Color="#4F46E5"/>
+    <SolidColorBrush x:Key="ScrollThumbDragBrush" Color="#0284C7"/>
 
     <LinearGradientBrush x:Key="AccentGradient" StartPoint="0,0" EndPoint="1,1">
         <GradientStop Color="#4F46E5" Offset="0"/>

@@ -8,6 +8,10 @@
         Width="1180" Height="720"
         MinWidth="860" MinHeight="520"
         WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource BgPrimary}"
+        Foreground="{DynamicResource FgPrimary}"
+        FontFamily="Segoe UI"
+        FontSize="13"
         AllowDrop="True"
         Drop="Window_Drop"
         DragOver="Window_DragOver"
@@ -22,108 +26,110 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <!-- Menu Bar -->
-        <Menu Grid.Row="0">
-            <MenuItem Header="{Binding [MenuFile], Source={x:Static loc:LocalizationService.Instance}}">
-                <MenuItem Header="{Binding [AddUrl], Source={x:Static loc:LocalizationService.Instance}}" Click="AddUrl_Click"/>
-                <MenuItem Header="{Binding [BatchAdd], Source={x:Static loc:LocalizationService.Instance}}" Click="BatchAdd_Click"/>
-                <MenuItem Header="{Binding [VideoPlaylist], Source={x:Static loc:LocalizationService.Instance}}" Click="VideoAdd_Click"/>
-                <Separator/>
-                <MenuItem Header="{Binding [ImportList], Source={x:Static loc:LocalizationService.Instance}}" Click="ImportList_Click"/>
-                <MenuItem Header="{Binding [ExportList], Source={x:Static loc:LocalizationService.Instance}}" Click="ExportList_Click"/>
-                <Separator/>
-                <MenuItem Header="{Binding [Exit], Source={x:Static loc:LocalizationService.Instance}}" Click="Exit_Click"/>
-            </MenuItem>
-            <MenuItem Header="{Binding [MenuDownloads], Source={x:Static loc:LocalizationService.Instance}}">
-                <MenuItem Header="{Binding [Resume], Source={x:Static loc:LocalizationService.Instance}}" Click="ResumeSelected_Click"/>
-                <MenuItem Header="{Binding [Pause], Source={x:Static loc:LocalizationService.Instance}}" Click="PauseSelected_Click"/>
-                <MenuItem Header="{Binding [Stop], Source={x:Static loc:LocalizationService.Instance}}" Click="StopSelected_Click"/>
-                <Separator/>
-                <MenuItem Header="{Binding [ResumeAll], Source={x:Static loc:LocalizationService.Instance}}" Click="ResumeAll_Click"/>
-                <MenuItem Header="{Binding [PauseAll], Source={x:Static loc:LocalizationService.Instance}}" Click="PauseAll_Click"/>
-                <Separator/>
-                <MenuItem Header="{Binding [Delete], Source={x:Static loc:LocalizationService.Instance}}" Click="DeleteSelected_Click"/>
-                <MenuItem Header="{Binding [DeleteWithFile], Source={x:Static loc:LocalizationService.Instance}}" Click="DeleteWithFile_Click"/>
-            </MenuItem>
-            <MenuItem Header="{Binding [MenuTools], Source={x:Static loc:LocalizationService.Instance}}">
-                <MenuItem Header="{Binding [SiteGrabber], Source={x:Static loc:LocalizationService.Instance}}" Click="SiteGrabber_Click"/>
-                <MenuItem Header="{Binding [TorrentsWindow], Source={x:Static loc:LocalizationService.Instance}}" Click="TorrentsWindow_Click"/>
-                <MenuItem Header="{Binding [Scheduler], Source={x:Static loc:LocalizationService.Instance}}" Click="Scheduler_Click"/>
-                <MenuItem Header="{Binding [MenuFileTypes], Source={x:Static loc:LocalizationService.Instance}}" Click="FileTypes_Click"/>
-                <MenuItem Header="{Binding [BrowserSetup], Source={x:Static loc:LocalizationService.Instance}}" Click="BrowserSetup_Click"/>
-                <Separator/>
-                <MenuItem Header="{Binding [Settings], Source={x:Static loc:LocalizationService.Instance}}" Click="Settings_Click"/>
-            </MenuItem>
-            <MenuItem Header="{Binding [MenuView], Source={x:Static loc:LocalizationService.Instance}}">
-                <MenuItem x:Name="ThemeMenu" Header="{Binding [MenuTheme], Source={x:Static loc:LocalizationService.Instance}}"/>
-            </MenuItem>
-            <MenuItem x:Name="LanguageMenu" Header="{Binding [MenuLanguage], Source={x:Static loc:LocalizationService.Instance}}"/>
-            <MenuItem Header="{Binding [MenuHelp], Source={x:Static loc:LocalizationService.Instance}}">
-                <MenuItem Header="{Binding [About], Source={x:Static loc:LocalizationService.Instance}}" Click="About_Click"/>
-            </MenuItem>
-        </Menu>
+        <!-- Top Bar: Menu on left + Language, Theme & Search on right -->
+        <Border Grid.Row="0" Background="{DynamicResource HeaderBgBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="0,0,0,1" Padding="6,4">
+            <DockPanel LastChildFill="False">
+                <Menu DockPanel.Dock="Left" Background="Transparent" VerticalAlignment="Center">
+                    <MenuItem Header="{Binding [MenuFile], Source={x:Static loc:LocalizationService.Instance}}">
+                        <MenuItem Header="{Binding [AddUrl], Source={x:Static loc:LocalizationService.Instance}}" Click="AddUrl_Click"/>
+                        <MenuItem Header="{Binding [BatchAdd], Source={x:Static loc:LocalizationService.Instance}}" Click="BatchAdd_Click"/>
+                        <MenuItem Header="{Binding [VideoPlaylist], Source={x:Static loc:LocalizationService.Instance}}" Click="VideoAdd_Click"/>
+                        <Separator/>
+                        <MenuItem Header="{Binding [ImportList], Source={x:Static loc:LocalizationService.Instance}}" Click="ImportList_Click"/>
+                        <MenuItem Header="{Binding [ExportList], Source={x:Static loc:LocalizationService.Instance}}" Click="ExportList_Click"/>
+                        <Separator/>
+                        <MenuItem Header="{Binding [Exit], Source={x:Static loc:LocalizationService.Instance}}" Click="Exit_Click"/>
+                    </MenuItem>
+                    <MenuItem Header="{Binding [MenuDownloads], Source={x:Static loc:LocalizationService.Instance}}">
+                        <MenuItem Header="{Binding [Resume], Source={x:Static loc:LocalizationService.Instance}}" Click="ResumeSelected_Click"/>
+                        <MenuItem Header="{Binding [Pause], Source={x:Static loc:LocalizationService.Instance}}" Click="PauseSelected_Click"/>
+                        <MenuItem Header="{Binding [Stop], Source={x:Static loc:LocalizationService.Instance}}" Click="StopSelected_Click"/>
+                        <Separator/>
+                        <MenuItem Header="{Binding [ResumeAll], Source={x:Static loc:LocalizationService.Instance}}" Click="ResumeAll_Click"/>
+                        <MenuItem Header="{Binding [PauseAll], Source={x:Static loc:LocalizationService.Instance}}" Click="PauseAll_Click"/>
+                        <Separator/>
+                        <MenuItem Header="{Binding [Delete], Source={x:Static loc:LocalizationService.Instance}}" Click="DeleteSelected_Click"/>
+                        <MenuItem Header="{Binding [DeleteWithFile], Source={x:Static loc:LocalizationService.Instance}}" Click="DeleteWithFile_Click"/>
+                    </MenuItem>
+                    <MenuItem Header="{Binding [MenuTools], Source={x:Static loc:LocalizationService.Instance}}">
+                        <MenuItem Header="{Binding [SiteGrabber], Source={x:Static loc:LocalizationService.Instance}}" Click="SiteGrabber_Click"/>
+                        <MenuItem Header="{Binding [TorrentsWindow], Source={x:Static loc:LocalizationService.Instance}}" Click="TorrentsWindow_Click"/>
+                        <MenuItem Header="{Binding [Scheduler], Source={x:Static loc:LocalizationService.Instance}}" Click="Scheduler_Click"/>
+                        <MenuItem Header="{Binding [MenuFileTypes], Source={x:Static loc:LocalizationService.Instance}}" Click="FileTypes_Click"/>
+                        <MenuItem Header="{Binding [BrowserSetup], Source={x:Static loc:LocalizationService.Instance}}" Click="BrowserSetup_Click"/>
+                        <Separator/>
+                        <MenuItem Header="{Binding [Settings], Source={x:Static loc:LocalizationService.Instance}}" Click="Settings_Click"/>
+                    </MenuItem>
+                    <MenuItem Header="{Binding [MenuView], Source={x:Static loc:LocalizationService.Instance}}">
+                        <MenuItem x:Name="ThemeMenu" Header="{Binding [MenuTheme], Source={x:Static loc:LocalizationService.Instance}}"/>
+                    </MenuItem>
+                    <MenuItem x:Name="LanguageMenu" Header="{Binding [MenuLanguage], Source={x:Static loc:LocalizationService.Instance}}"/>
+                    <MenuItem Header="{Binding [MenuHelp], Source={x:Static loc:LocalizationService.Instance}}">
+                        <MenuItem Header="{Binding [About], Source={x:Static loc:LocalizationService.Instance}}" Click="About_Click"/>
+                    </MenuItem>
+                </Menu>
 
-        <!-- Modern Toolbar -->
-        <Border Grid.Row="1" Background="{DynamicResource BgSecondary}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="0,1,0,1" Padding="10,8">
-            <DockPanel>
-                <WrapPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Button Style="{StaticResource AccentButton}" Margin="0,0,6,0" Click="AddUrl_Click">
-                        <TextBlock Text="{Binding [AddUrl], Source={x:Static loc:LocalizationService.Instance}}"/>
-                    </Button>
-                    <Button Margin="0,0,6,0" Click="VideoAdd_Click">
-                        <TextBlock Text="{Binding [VideoPlaylist], Source={x:Static loc:LocalizationService.Instance}}"/>
-                    </Button>
-                    <Button Margin="0,0,6,0" Click="BatchAdd_Click">
-                        <TextBlock Text="{Binding [BatchAdd], Source={x:Static loc:LocalizationService.Instance}}"/>
-                    </Button>
-                    <Button Margin="0,0,6,0" Click="SiteGrabber_Click">
-                        <TextBlock Text="{Binding [SiteGrabber], Source={x:Static loc:LocalizationService.Instance}}"/>
-                    </Button>
-                    <Button Margin="0,0,12,0" Click="TorrentsWindow_Click">
-                        <TextBlock Text="{Binding [TorrentsWindow], Source={x:Static loc:LocalizationService.Instance}}"/>
-                    </Button>
-
-                    <Button Margin="0,0,4,0" Click="ResumeSelected_Click">
-                        <TextBlock Text="{Binding [Resume], Source={x:Static loc:LocalizationService.Instance}}"/>
-                    </Button>
-                    <Button Margin="0,0,4,0" Click="PauseSelected_Click">
-                        <TextBlock Text="{Binding [Pause], Source={x:Static loc:LocalizationService.Instance}}"/>
-                    </Button>
-                    <Button Margin="0,0,4,0" Click="StopSelected_Click">
-                        <TextBlock Text="{Binding [Stop], Source={x:Static loc:LocalizationService.Instance}}"/>
-                    </Button>
-                    <Button Margin="0,0,12,0" Click="DeleteSelected_Click">
-                        <TextBlock Text="{Binding [Delete], Source={x:Static loc:LocalizationService.Instance}}"/>
-                    </Button>
-
-                    <Button Margin="0,0,4,0" Click="Scheduler_Click">
-                        <TextBlock Text="{Binding [Scheduler], Source={x:Static loc:LocalizationService.Instance}}"/>
-                    </Button>
-                    <Button x:Name="SpeedLimitBtn" Margin="0,0,4,0" Click="ToggleSpeedLimit_Click">
-                        <TextBlock x:Name="SpeedLimitBtnText" Text="Limit: OFF"/>
-                    </Button>
-                    <Button Margin="0,0,4,0" Click="BrowserSetup_Click">
-                        <TextBlock Text="{Binding [BrowserSetup], Source={x:Static loc:LocalizationService.Instance}}"/>
-                    </Button>
-                    <Button Margin="0,0,6,0" Click="Settings_Click">
-                        <TextBlock Text="{Binding [Settings], Source={x:Static loc:LocalizationService.Instance}}"/>
-                    </Button>
-                </WrapPanel>
-
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Right">
-                    <ComboBox x:Name="LangQuickCombo" Width="130" Margin="0,0,6,0"
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,6,0">
+                    <ComboBox x:Name="LangQuickCombo" Width="138" Margin="0,0,8,0"
                               DisplayMemberPath="DisplayName" SelectedValuePath="Code"
                               ToolTip="Language"
                               SelectionChanged="LangQuickCombo_SelectionChanged"/>
-                    <ComboBox x:Name="ThemeQuickCombo" Width="135" Margin="0,0,8,0"
+                    <ComboBox x:Name="ThemeQuickCombo" Width="140" Margin="0,0,8,0"
                               DisplayMemberPath="DisplayName" SelectedValuePath="Id"
                               ToolTip="Theme"
                               SelectionChanged="ThemeQuickCombo_SelectionChanged"/>
-                    <TextBox x:Name="SearchBox" Width="180" VerticalAlignment="Center"
+                    <TextBox x:Name="SearchBox" Width="190" VerticalAlignment="Center"
                              TextChanged="SearchBox_TextChanged"
                              ToolTip="{Binding [SearchPlaceholder], Source={x:Static loc:LocalizationService.Instance}}"/>
                 </StackPanel>
             </DockPanel>
+        </Border>
+
+        <!-- Modern Single-Row Action Toolbar -->
+        <Border Grid.Row="1" Background="{DynamicResource BgSecondary}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="0,0,0,1" Padding="10,7">
+            <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Style="{StaticResource AccentButton}" Margin="0,2,6,2" Padding="12,5" Click="AddUrl_Click">
+                    <TextBlock Text="{Binding [AddUrl], Source={x:Static loc:LocalizationService.Instance}}"/>
+                </Button>
+                <Button Margin="0,2,6,2" Padding="10,5" Click="VideoAdd_Click">
+                    <TextBlock Text="{Binding [VideoPlaylist], Source={x:Static loc:LocalizationService.Instance}}"/>
+                </Button>
+                <Button Margin="0,2,6,2" Padding="10,5" Click="BatchAdd_Click">
+                    <TextBlock Text="{Binding [BatchAdd], Source={x:Static loc:LocalizationService.Instance}}"/>
+                </Button>
+                <Button Margin="0,2,6,2" Padding="10,5" Click="SiteGrabber_Click">
+                    <TextBlock Text="{Binding [SiteGrabber], Source={x:Static loc:LocalizationService.Instance}}"/>
+                </Button>
+                <Button Margin="0,2,12,2" Padding="10,5" Click="TorrentsWindow_Click">
+                    <TextBlock Text="{Binding [TorrentsWindow], Source={x:Static loc:LocalizationService.Instance}}"/>
+                </Button>
+
+                <Button Margin="0,2,4,2" Padding="10,5" Click="ResumeSelected_Click">
+                    <TextBlock Text="{Binding [Resume], Source={x:Static loc:LocalizationService.Instance}}"/>
+                </Button>
+                <Button Margin="0,2,4,2" Padding="10,5" Click="PauseSelected_Click">
+                    <TextBlock Text="{Binding [Pause], Source={x:Static loc:LocalizationService.Instance}}"/>
+                </Button>
+                <Button Margin="0,2,4,2" Padding="10,5" Click="StopSelected_Click">
+                    <TextBlock Text="{Binding [Stop], Source={x:Static loc:LocalizationService.Instance}}"/>
+                </Button>
+                <Button Margin="0,2,12,2" Padding="10,5" Click="DeleteSelected_Click">
+                    <TextBlock Text="{Binding [Delete], Source={x:Static loc:LocalizationService.Instance}}"/>
+                </Button>
+
+                <Button Margin="0,2,4,2" Padding="10,5" Click="Scheduler_Click">
+                    <TextBlock Text="{Binding [Scheduler], Source={x:Static loc:LocalizationService.Instance}}"/>
+                </Button>
+                <Button x:Name="SpeedLimitBtn" Margin="0,2,4,2" Padding="10,5" Click="ToggleSpeedLimit_Click">
+                    <TextBlock x:Name="SpeedLimitBtnText" Text="Limit: OFF"/>
+                </Button>
+                <Button Margin="0,2,4,2" Padding="10,5" Click="BrowserSetup_Click">
+                    <TextBlock Text="{Binding [BrowserSetup], Source={x:Static loc:LocalizationService.Instance}}"/>
+                </Button>
+                <Button Margin="0,2,4,2" Padding="10,5" Click="Settings_Click">
+                    <TextBlock Text="{Binding [Settings], Source={x:Static loc:LocalizationService.Instance}}"/>
+                </Button>
+            </WrapPanel>
         </Border>
 
         <!-- Main Workspace -->
