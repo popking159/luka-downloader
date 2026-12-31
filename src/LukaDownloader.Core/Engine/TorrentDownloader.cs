@@ -7,10 +7,25 @@ namespace LukaDownloader.Core.Engine;
 
 public sealed class TorrentDownloader : IAsyncDisposable
 {
+    private sealed class ActiveTorrentProgress
+    {
+        public long SessionBaselineBytes = -1;
+        public long BaselineDataReceived;
+        public long LastSelectedTotalBytes = -1;
+        public long LastDataBytesReceived;
+        public DateTimeOffset LastSampleTime = DateTimeOffset.UtcNow;
+        public double SmoothedDataRateBytesPerSec;
+        public long LiveDownloadedBytes;
+        public double LiveProgressPercent;
+        public long LiveTotalBytes;
+        public int HashFails;
+    }
+
     private readonly string _cacheDir;
     private ClientEngine? _engine;
     private readonly SemaphoreSlim _initLock = new(1, 1);
     private readonly ConcurrentDictionary<string, TorrentManager> _managers = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, ActiveTorrentProgress> _progressStates = new(StringComparer.Ordinal);
 
     public TorrentDownloader(string cacheDirectory)
     {
@@ -31,6 +46,9 @@ public sealed class TorrentDownloader : IAsyncDisposable
                 CacheDirectory = _cacheDir,
                 AllowPortForwarding = true,
                 AllowLocalPeerDiscovery = true,
+                AutoSaveLoadFastResume = true,
+                AutoSaveLoadDhtCache = true,
+                AutoSaveLoadMagnetLinkMetadata = true,
                 MaximumDownloadRate = settings.GlobalSpeedLimitEnabled ? (int)Math.Min(int.MaxValue, settings.GlobalSpeedLimitBytes) : 0
             };
 
@@ -222,8 +240,14 @@ public sealed class TorrentDownloader : IAsyncDisposable
         if (string.IsNullOrWhiteSpace(item.FileName))
             item.FileName = manager.Torrent?.Name ?? manager.Name ?? "torrent";
 
+        var prog = new ActiveTorrentProgress
+        {
+            LastSampleTime = DateTimeOffset.UtcNow
+        };
+        _progressStates[item.Id] = prog;
+
         await manager.StartAsync().ConfigureAwait(false);
-        item.Status = DownloadStatus.Downloading;
+        item.Status = DownloadStatus.Probing;
         item.SupportsResume = true;
         onProgress?.Invoke(item);
 
@@ -256,47 +280,119 @@ public sealed class TorrentDownloader : IAsyncDisposable
                 if (manager.Torrent is not null && (string.IsNullOrWhiteSpace(item.FileName) || item.FileName == "torrent"))
                     item.FileName = manager.Torrent.Name;
 
+                if (manager.State is TorrentState.Metadata or TorrentState.Hashing or TorrentState.HashingPaused or TorrentState.Starting)
+                {
+                    item.Status = DownloadStatus.Probing;
+                    item.SpeedBytesPerSec = 0;
+                    item.TorrentUploadSpeedBytesPerSec = 0;
+                    item.TorrentPeers = manager.Peers.Leechs;
+                    item.TorrentSeeds = manager.Peers.Seeds;
+                    item.ActiveConnections = manager.OpenConnections;
+                    prog.SmoothedDataRateBytesPerSec = 0;
+                    prog.LastDataBytesReceived = manager.Monitor.DataBytesReceived;
+                    prog.LastSampleTime = DateTimeOffset.UtcNow;
+                    prog.HashFails = manager.HashFails;
+                    onProgress?.Invoke(item);
+                    await Task.Delay(500, ct).ConfigureAwait(false);
+                    continue;
+                }
+
                 var selectedFiles = manager.Files.Where(f => f.Priority != Priority.DoNotDownload).ToList();
                 var hasSkipped = manager.Files.Count > 0 && selectedFiles.Count < manager.Files.Count;
+
+                long totalBytes;
+                long verifiedBytes;
                 bool isComplete;
 
                 if (hasSkipped)
                 {
                     if (selectedFiles.Count > 0)
                     {
-                        item.TotalBytes = selectedFiles.Sum(f => f.Length);
+                        totalBytes = selectedFiles.Sum(f => f.Length);
                         var partialRatio = Math.Clamp(manager.PartialProgress / 100.0, 0.0, 1.0);
                         var byFiles = selectedFiles.Sum(f => f.BytesDownloaded());
-                        item.DownloadedBytes = Math.Min(item.TotalBytes, Math.Max(byFiles, (long)(item.TotalBytes * partialRatio)));
-                        isComplete = manager.PartialProgress >= 100.0 || (item.TotalBytes > 0 && selectedFiles.All(f => f.BytesDownloaded() >= f.Length));
+                        verifiedBytes = Math.Min(totalBytes, Math.Max(byFiles, (long)(totalBytes * partialRatio)));
+                        isComplete = manager.PartialProgress >= 100.0 || (totalBytes > 0 && selectedFiles.All(f => f.BytesDownloaded() >= f.Length));
                     }
                     else
                     {
-                        item.TotalBytes = 0;
-                        item.DownloadedBytes = 0;
+                        totalBytes = 0;
+                        verifiedBytes = 0;
                         isComplete = false;
                     }
                 }
                 else
                 {
-                    if (manager.Torrent is not null)
-                        item.TotalBytes = manager.Torrent.Size;
+                    totalBytes = manager.Files.Count > 0
+                        ? manager.Files.Sum(f => f.Length)
+                        : (manager.Torrent?.Size ?? item.TotalBytes);
 
                     var progressRatio = Math.Clamp(manager.Progress / 100.0, 0.0, 1.0);
-                    if (item.TotalBytes > 0)
-                        item.DownloadedBytes = (long)(item.TotalBytes * progressRatio);
-
+                    var byFiles = manager.Files.Count > 0 ? manager.Files.Sum(f => f.BytesDownloaded()) : 0L;
+                    verifiedBytes = Math.Min(Math.Max(0L, totalBytes), Math.Max(byFiles, (long)(totalBytes * progressRatio)));
                     isComplete = manager.Complete || manager.State == TorrentState.Seeding;
                 }
 
-                item.SpeedBytesPerSec = manager.Monitor.DownloadRate;
+                var dataReceivedNow = manager.Monitor.DataBytesReceived;
+                if (prog.SessionBaselineBytes < 0 || prog.LastSelectedTotalBytes != totalBytes)
+                {
+                    prog.SessionBaselineBytes = verifiedBytes;
+                    prog.BaselineDataReceived = dataReceivedNow;
+                    prog.LastSelectedTotalBytes = totalBytes;
+                    prog.LastDataBytesReceived = dataReceivedNow;
+                    prog.LastSampleTime = DateTimeOffset.UtcNow;
+                }
+
+                var pieceLen = (long)(manager.Torrent?.PieceLength ?? 0);
+                var failedBytes = (long)manager.HashFails * pieceLen;
+                var sessionPayloadBytes = Math.Max(0L, (dataReceivedNow - prog.BaselineDataReceived) - failedBytes);
+                var inFlightEstimate = prog.SessionBaselineBytes + sessionPayloadBytes;
+                var liveDownloaded = Math.Max(verifiedBytes, inFlightEstimate);
+
+                if (isComplete)
+                {
+                    liveDownloaded = totalBytes;
+                }
+                else if (totalBytes > 0)
+                {
+                    liveDownloaded = Math.Min(liveDownloaded, Math.Max(verifiedBytes, Math.Max(0L, totalBytes - 1)));
+                }
+
+                // True payload download rate (excludes protocol chatter)
+                var now = DateTimeOffset.UtcNow;
+                var deltaSec = (now - prog.LastSampleTime).TotalSeconds;
+                if (deltaSec >= 0.25)
+                {
+                    var deltaData = Math.Max(0L, dataReceivedNow - prog.LastDataBytesReceived);
+                    var instantDataRate = deltaData / deltaSec;
+                    var smoothed = instantDataRate > 0
+                        ? (prog.SmoothedDataRateBytesPerSec <= 0
+                            ? instantDataRate
+                            : prog.SmoothedDataRateBytesPerSec * 0.55 + instantDataRate * 0.45)
+                        : prog.SmoothedDataRateBytesPerSec * 0.35;
+                    prog.SmoothedDataRateBytesPerSec = smoothed < 128 ? 0 : smoothed;
+                    prog.LastDataBytesReceived = dataReceivedNow;
+                    prog.LastSampleTime = now;
+                }
+
+                prog.LiveTotalBytes = totalBytes;
+                prog.LiveDownloadedBytes = liveDownloaded;
+                prog.LiveProgressPercent = totalBytes > 0
+                    ? (isComplete ? 100.0 : Math.Min(99.9, (double)liveDownloaded / totalBytes * 100.0))
+                    : 0.0;
+                prog.HashFails = manager.HashFails;
+
+                item.TotalBytes = totalBytes;
+                item.DownloadedBytes = liveDownloaded;
+                item.Status = isComplete ? DownloadStatus.Completed : DownloadStatus.Downloading;
+                item.SpeedBytesPerSec = isComplete ? 0 : prog.SmoothedDataRateBytesPerSec;
                 item.TorrentUploadSpeedBytesPerSec = manager.Monitor.UploadRate;
                 item.TorrentPeers = manager.Peers.Leechs;
                 item.TorrentSeeds = manager.Peers.Seeds;
                 item.ActiveConnections = manager.OpenConnections;
-                item.EtaSeconds = item.TotalBytes > 0 && item.SpeedBytesPerSec > 1 && !isComplete
-                    ? (item.TotalBytes - item.DownloadedBytes) / item.SpeedBytesPerSec
-                    : -1;
+                item.EtaSeconds = totalBytes > 0 && item.SpeedBytesPerSec > 1 && !isComplete
+                    ? (totalBytes - liveDownloaded) / item.SpeedBytesPerSec
+                    : (isComplete ? 0 : -1);
 
                 if (isComplete)
                 {
@@ -331,11 +427,12 @@ public sealed class TorrentDownloader : IAsyncDisposable
         }
         finally
         {
+            _progressStates.TryRemove(item.Id, out _);
             _managers.TryRemove(item.Id, out _);
             try
             {
                 await manager.StopAsync().ConfigureAwait(false);
-                await engine.RemoveAsync(manager, RemoveMode.CacheDataOnly).ConfigureAwait(false);
+                await engine.RemoveAsync(manager, RemoveMode.KeepAllData).ConfigureAwait(false);
             }
             catch
             {
@@ -420,28 +517,39 @@ public sealed class TorrentDownloader : IAsyncDisposable
 
         var activeSelectedFiles = manager.Files.Where(f => f.Priority != Priority.DoNotDownload).ToList();
         var activeHasSkipped = manager.Files.Count > 0 && activeSelectedFiles.Count < manager.Files.Count;
-        if (activeHasSkipped)
+        if (_progressStates.TryGetValue(item.Id, out var activeProg) && activeProg.LiveTotalBytes > 0)
+        {
+            snapshot.TotalBytes = activeProg.LiveTotalBytes;
+            snapshot.DownloadedBytes = activeProg.LiveDownloadedBytes;
+            snapshot.ProgressPercent = activeProg.LiveProgressPercent;
+            snapshot.DownloadSpeedBytesPerSec = activeProg.SmoothedDataRateBytesPerSec;
+        }
+        else if (activeHasSkipped)
         {
             snapshot.ProgressPercent = manager.PartialProgress;
             snapshot.TotalBytes = activeSelectedFiles.Sum(f => f.Length);
             snapshot.DownloadedBytes = activeSelectedFiles.Sum(f => f.BytesDownloaded());
+            snapshot.DownloadSpeedBytesPerSec = manager.Monitor.DownloadRate;
         }
         else
         {
             snapshot.ProgressPercent = manager.Progress;
-            snapshot.TotalBytes = manager.Torrent?.Size ?? snapshot.TotalBytes;
+            snapshot.TotalBytes = manager.Files.Count > 0
+                ? manager.Files.Sum(f => f.Length)
+                : (manager.Torrent?.Size ?? snapshot.TotalBytes);
             snapshot.DownloadedBytes = manager.Monitor.DataBytesReceived;
+            snapshot.DownloadSpeedBytesPerSec = manager.Monitor.DownloadRate;
         }
         snapshot.UploadedBytes = manager.Monitor.DataBytesSent;
         snapshot.ShareRatio = snapshot.DownloadedBytes > 0
             ? (double)snapshot.UploadedBytes / snapshot.DownloadedBytes
             : 0.0;
-        snapshot.DownloadSpeedBytesPerSec = manager.Monitor.DownloadRate;
         snapshot.UploadSpeedBytesPerSec = manager.Monitor.UploadRate;
         snapshot.ConnectedSeeds = manager.Peers.Seeds;
         snapshot.ConnectedLeechers = manager.Peers.Leechs;
         snapshot.OpenConnections = manager.OpenConnections;
-        snapshot.SavePath = manager.SavePath;
+        snapshot.SavePath = manager.ContainingDirectory ?? manager.SavePath;
+        snapshot.HashFails = manager.HashFails;
         snapshot.Comment = manager.Torrent?.Comment ?? string.Empty;
         snapshot.CreatedBy = manager.Torrent?.CreatedBy ?? string.Empty;
         snapshot.InfoHashV1 = manager.InfoHashes?.V1?.ToHex() ?? string.Empty;

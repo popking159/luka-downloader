@@ -14,6 +14,7 @@ public sealed class BridgeDownloadRequest
     public string? Cookies { get; set; }
     public string? UserAgent { get; set; }
     public bool AutoStart { get; set; } = true;
+    public bool OpenDialog { get; set; }
 }
 
 public sealed class BridgeGrabRequest
@@ -46,6 +47,7 @@ public sealed class LocalBridgeServer : IDisposable
     public DateTimeOffset? LastClientActivity { get; private set; }
 
     public event Action<BridgeDownloadRequest>? MediaReceived;
+    public event Action<BridgeDownloadRequest>? TorrentReceived;
     public event Action<BridgeGrabRequest>? GrabReceived;
 
     public LocalBridgeServer(DownloadManager manager, Func<string> getToken)
@@ -170,6 +172,13 @@ public sealed class LocalBridgeServer : IDisposable
                         return;
                     }
 
+                    if (req.OpenDialog && DownloadManager.DetectProtocol(req.Url.Trim()) == DownloadProtocol.Torrent && TorrentReceived is not null)
+                    {
+                        TorrentReceived.Invoke(req);
+                        await WriteResponseAsync(stream, 200, "OK", "{\"ok\":true}", ct).ConfigureAwait(false);
+                        return;
+                    }
+
                     var item = new DownloadItem
                     {
                         Url = req.Url.Trim(),
@@ -178,6 +187,39 @@ public sealed class LocalBridgeServer : IDisposable
                         Cookies = req.Cookies,
                         UserAgent = req.UserAgent,
                         Protocol = DownloadManager.DetectProtocol(req.Url.Trim())
+                    };
+                    var added = _manager.AddDownload(item, startNow: req.AutoStart);
+                    var payload = JsonSerializer.Serialize(new { ok = true, id = added.Id }, JsonOptions);
+                    await WriteResponseAsync(stream, 200, "OK", payload, ct).ConfigureAwait(false);
+                    return;
+                }
+
+                if (method.Equals("POST", StringComparison.OrdinalIgnoreCase) && path.Equals("/api/torrent", StringComparison.OrdinalIgnoreCase))
+                {
+                    var req = JsonSerializer.Deserialize<BridgeDownloadRequest>(body, JsonOptions);
+                    if (req is null || string.IsNullOrWhiteSpace(req.Url))
+                    {
+                        await WriteResponseAsync(stream, 400, "Bad Request", "{\"error\":\"Missing url\"}", ct).ConfigureAwait(false);
+                        return;
+                    }
+
+                    if (TorrentReceived is not null)
+                    {
+                        TorrentReceived.Invoke(req);
+                        await WriteResponseAsync(stream, 200, "OK", "{\"ok\":true}", ct).ConfigureAwait(false);
+                        return;
+                    }
+
+                    var item = new DownloadItem
+                    {
+                        Url = req.Url.Trim(),
+                        FileName = string.IsNullOrWhiteSpace(req.FileName) ? string.Empty : FilenameResolver.Sanitize(req.FileName),
+                        Referer = req.Referer,
+                        Cookies = req.Cookies,
+                        UserAgent = req.UserAgent,
+                        Category = "Torrents",
+                        Protocol = DownloadProtocol.Torrent,
+                        ConnectionCount = 1
                     };
                     var added = _manager.AddDownload(item, startNow: req.AutoStart);
                     var payload = JsonSerializer.Serialize(new { ok = true, id = added.Id }, JsonOptions);

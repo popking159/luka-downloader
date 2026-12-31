@@ -1,6 +1,6 @@
 #define MyAppName "Luka Downloader"
 #ifndef MyAppVersion
-#define MyAppVersion "1.00.06"
+#define MyAppVersion "1.00.07"
 #endif
 #define MyAppPublisher "popking159"
 #define MyAppURL "https://github.com/popking159/luka-downloader"
@@ -45,6 +45,7 @@ Name: "russian"; MessagesFile: "compiler:Languages\Russian.isl"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
 Name: "autostart"; Description: "Launch Luka Downloader when Windows starts"; GroupDescription: "Startup:"
 Name: "torrentassoc"; Description: "Associate .torrent files with Luka Downloader"; GroupDescription: "File associations:"
+Name: "magnetassoc"; Description: "Associate magnet: links with Luka Downloader"; GroupDescription: "File associations:"
 
 [Files]
 Source: "..\dist\LukaDownloader\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -61,6 +62,10 @@ Root: HKCU; Subkey: "Software\Classes\.torrent"; ValueType: string; ValueName: "
 Root: HKCU; Subkey: "Software\Classes\LukaDownloader.Torrent"; ValueType: string; ValueName: ""; ValueData: "BitTorrent File"; Flags: uninsdeletekey; Tasks: torrentassoc
 Root: HKCU; Subkey: "Software\Classes\LukaDownloader.Torrent\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\{#MyAppExeName},0"; Tasks: torrentassoc
 Root: HKCU; Subkey: "Software\Classes\LukaDownloader.Torrent\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExeName}"" ""%1"""; Tasks: torrentassoc
+Root: HKCU; Subkey: "Software\Classes\magnet"; ValueType: string; ValueName: ""; ValueData: "URL:Magnet Protocol"; Flags: uninsdeletekey; Tasks: magnetassoc
+Root: HKCU; Subkey: "Software\Classes\magnet"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""; Tasks: magnetassoc
+Root: HKCU; Subkey: "Software\Classes\magnet\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\{#MyAppExeName},0"; Tasks: magnetassoc
+Root: HKCU; Subkey: "Software\Classes\magnet\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExeName}"" ""%1"""; Tasks: magnetassoc
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent

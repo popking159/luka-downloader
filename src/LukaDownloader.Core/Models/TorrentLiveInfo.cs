@@ -75,6 +75,7 @@ public sealed class TorrentLiveSnapshot
     public int PieceCount { get; set; }
     public int PieceLength { get; set; }
     public int CompletedPieces { get; set; }
+    public int HashFails { get; set; }
     public bool[] PieceMapSample { get; set; } = [];
     public string SavePath { get; set; } = string.Empty;
     public string Comment { get; set; } = string.Empty;

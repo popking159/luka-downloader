@@ -5,6 +5,7 @@ const DEFAULT_SETTINGS = {
   port: 9654,
   token: "",
   minSizeBytes: 512 * 1024,
+  interceptMagnets: true,
   showVideoButton: true,
   excludedDomains: [],
   interceptExtensions: [
@@ -148,8 +149,16 @@ async function checkHealth() {
   }
 }
 
+function isTorrentUrl(url, fileName = "") {
+  if (!url) return false;
+  if (/^magnet:/i.test(url.trim())) return true;
+  if (matchesExtension(url, [".torrent"])) return true;
+  if (fileName && fileName.toLowerCase().endsWith(".torrent")) return true;
+  return false;
+}
+
 async function sendDownload(url, fileName = "", referer = "", isMedia = false) {
-  const cookies = await getCookiesHeader(url);
+  const cookies = /^https?:/i.test(url) ? await getCookiesHeader(url) : "";
   const endpoint = isMedia ? "/api/media" : "/api/download";
   const resp = await bridgeFetch(endpoint, "POST", {
     url,
@@ -158,6 +167,20 @@ async function sendDownload(url, fileName = "", referer = "", isMedia = false) {
     cookies,
     userAgent: navigator.userAgent,
     autoStart: true
+  });
+  return resp.ok;
+}
+
+async function sendTorrent(url, fileName = "", referer = "") {
+  const cookies = /^https?:/i.test(url) ? await getCookiesHeader(url) : "";
+  const resp = await bridgeFetch("/api/torrent", "POST", {
+    url,
+    fileName,
+    referer,
+    cookies,
+    userAgent: navigator.userAgent,
+    autoStart: true,
+    openDialog: true
   });
   return resp.ok;
 }
@@ -171,12 +194,16 @@ api.downloads.onCreated.addListener(async (item) => {
     if (isDomainExcluded(item.url, settings.excludedDomains)) return;
     if (item.referrer && isDomainExcluded(item.referrer, settings.excludedDomains)) return;
 
-    const extOk = matchesExtension(item.url, settings.interceptExtensions) ||
+    const isTorrent = isTorrentUrl(item.url, item.filename || "");
+    const extOk = isTorrent ||
+                  matchesExtension(item.url, settings.interceptExtensions) ||
                   (item.filename && matchesExtension("http://local/" + item.filename, settings.interceptExtensions));
     const sizeOk = item.fileSize > 0 && item.fileSize >= settings.minSizeBytes;
     if (!extOk && !sizeOk) return;
 
-    const sent = await sendDownload(item.url, item.filename || "", item.referrer || "", false);
+    const sent = isTorrent
+      ? await sendTorrent(item.url, item.filename || "", item.referrer || "")
+      : await sendDownload(item.url, item.filename || "", item.referrer || "", false);
     if (sent) {
       api.downloads.cancel(item.id, () => {
         if (api.downloads.erase) api.downloads.erase({ id: item.id });
@@ -262,7 +289,12 @@ autoPairAndPing();
 api.contextMenus.onClicked.addListener(async (info, tab) => {
   if (info.menuItemId === "luka-download-link") {
     const url = info.linkUrl || info.srcUrl;
-    if (url) await sendDownload(url, "", tab?.url || "", false);
+    if (!url) return;
+    if (isTorrentUrl(url)) {
+      await sendTorrent(url, "", tab?.url || "");
+    } else {
+      await sendDownload(url, "", tab?.url || "", false);
+    }
   } else if (info.menuItemId === "luka-grab-page" && tab?.url) {
     await bridgeFetch("/api/grab", "POST", { pageUrl: tab.url });
   }
@@ -276,6 +308,9 @@ api.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     } else if (msg.type === "GET_TAB_MEDIA") {
       const list = detectedMediaByTab.get(msg.tabId) || [];
       sendResponse({ media: list });
+    } else if (msg.type === "SEND_TORRENT") {
+      const ok = await sendTorrent(msg.url, msg.fileName || "", msg.referer || sender?.tab?.url || "");
+      sendResponse({ ok });
     } else if (msg.type === "SEND_DOWNLOAD") {
       const ok = await sendDownload(msg.url, msg.fileName || "", msg.referer || sender?.tab?.url || "", !!msg.isMedia);
       sendResponse({ ok });

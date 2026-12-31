@@ -1,6 +1,9 @@
+using System.Net;
+using System.Text;
 using LukaDownloader.Core.Engine;
 using LukaDownloader.Core.Models;
 using MonoTorrent;
+using MonoTorrent.Client;
 
 namespace LukaDownloader.Tests;
 
@@ -114,6 +117,124 @@ public sealed class TorrentSelectionTests : IDisposable
 
         Assert.NotNull(item.TorrentSelectedFiles);
         Assert.Equal([0, 1], item.TorrentSelectedFiles);
+    }
+
+    [Fact]
+    public async Task DownloadAsync_LoopbackSeeder_SelectiveFiles_ReportsProgressAndWritesSelectedFilesOnly()
+    {
+        var releaseName = "LoopbackRelease";
+        var seedRoot = Path.Combine(_tempDir, "seed");
+        var releaseDir = Path.Combine(seedRoot, releaseName);
+        Directory.CreateDirectory(releaseDir);
+
+        var movieBytes = new byte[163840];
+        var extraBytes = new byte[65536];
+        var notesBytes = new byte[32768];
+        new Random(42).NextBytes(movieBytes);
+        new Random(43).NextBytes(extraBytes);
+        new Random(44).NextBytes(notesBytes);
+
+        await File.WriteAllBytesAsync(Path.Combine(releaseDir, "movie.bin"), movieBytes);
+        await File.WriteAllBytesAsync(Path.Combine(releaseDir, "extra.bin"), extraBytes);
+        await File.WriteAllBytesAsync(Path.Combine(releaseDir, "notes.txt"), notesBytes);
+
+        var probeListener = new System.Net.Sockets.TcpListener(IPAddress.Loopback, 0);
+        probeListener.Start();
+        var seederPort = ((IPEndPoint)probeListener.LocalEndpoint).Port;
+        probeListener.Stop();
+
+        using var tracker = new MockHttpServer((_, path, _) =>
+        {
+            var body = $"d8:intervali60e5:peersld2:ip9:127.0.0.14:porti{seederPort}eeee";
+            return new MockHttpResponse
+            {
+                ContentType = "text/plain",
+                Body = Encoding.ASCII.GetBytes(body)
+            };
+        });
+
+        var loopbackTorrentPath = Path.Combine(_tempDir, "loopback.torrent");
+        var creator = new TorrentCreator
+        {
+            Announce = $"{tracker.BaseUrl}/announce",
+            PieceLength = 16384
+        };
+        creator.Create(new TorrentFileSource(releaseDir), loopbackTorrentPath);
+        var loadedTorrent = await Torrent.LoadAsync(loopbackTorrentPath);
+
+        var seederCache = Path.Combine(_tempDir, "seeder-cache");
+        var seederSettings = new EngineSettingsBuilder
+        {
+            CacheDirectory = seederCache,
+            AllowPortForwarding = false,
+            AllowLocalPeerDiscovery = false,
+            AutoSaveLoadDhtCache = false,
+            AutoSaveLoadFastResume = false,
+            AutoSaveLoadMagnetLinkMetadata = false,
+            DhtEndPoint = null,
+            ListenEndPoints = new Dictionary<string, IPEndPoint>
+            {
+                { "ipv4", new IPEndPoint(IPAddress.Loopback, seederPort) }
+            }
+        }.ToSettings();
+
+        using var seederEngine = new ClientEngine(seederSettings);
+        var seedManager = await seederEngine.AddAsync(loadedTorrent, seedRoot);
+        await seedManager.StartAsync();
+
+        var waitSeedStart = DateTime.UtcNow;
+        while (seedManager.State != TorrentState.Seeding && (DateTime.UtcNow - waitSeedStart).TotalSeconds < 15)
+            await Task.Delay(100);
+        Assert.Equal(TorrentState.Seeding, seedManager.State);
+        Assert.True(seederPort > 0);
+
+        var selectedIndices = new List<int>();
+        for (var i = 0; i < loadedTorrent.Files.Count; i++)
+        {
+            var fp = loadedTorrent.Files[i].Path;
+            if (fp.EndsWith("movie.bin", StringComparison.OrdinalIgnoreCase) ||
+                fp.EndsWith("notes.txt", StringComparison.OrdinalIgnoreCase))
+            {
+                selectedIndices.Add(i);
+            }
+        }
+        Assert.Equal(2, selectedIndices.Count);
+
+        var outDir = Path.Combine(_tempDir, "dl-out");
+        await using var downloader = new TorrentDownloader(Path.Combine(_tempDir, "dl-cache"));
+        var item = new DownloadItem
+        {
+            Url = loopbackTorrentPath,
+            SaveDirectory = outDir,
+            Protocol = DownloadProtocol.Torrent,
+            Category = "Torrents",
+            TorrentSelectedFiles = selectedIndices,
+            TorrentSeedAfterComplete = false
+        };
+
+        var sawPositiveBytes = false;
+        var sawPositiveProgress = false;
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+
+        await downloader.DownloadAsync(item, new AppSettings(), updated =>
+        {
+            if (updated.DownloadedBytes > 0) sawPositiveBytes = true;
+            if (updated.ProgressPercent > 0) sawPositiveProgress = true;
+        }, cts.Token);
+
+        await seederEngine.StopAllAsync();
+
+        Assert.Equal(DownloadStatus.Completed, item.Status);
+        Assert.Equal(100.0, item.ProgressPercent);
+        Assert.True(sawPositiveBytes, "Expected DownloadedBytes > 0 during torrent download");
+        Assert.True(sawPositiveProgress, "Expected ProgressPercent > 0 during torrent download");
+
+        var downloadedMovie = Path.Combine(outDir, releaseName, "movie.bin");
+        var downloadedNotes = Path.Combine(outDir, releaseName, "notes.txt");
+        Assert.True(File.Exists(downloadedMovie));
+        Assert.True(File.Exists(downloadedNotes));
+        Assert.Equal(movieBytes, await File.ReadAllBytesAsync(downloadedMovie));
+        Assert.Equal(notesBytes, await File.ReadAllBytesAsync(downloadedNotes));
     }
 
     public void Dispose()

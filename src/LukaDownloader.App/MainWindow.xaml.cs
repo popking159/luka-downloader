@@ -38,6 +38,7 @@ public partial class MainWindow : Window
 
         _bridge = new LocalBridgeServer(_manager, () => _manager.Settings.BridgeToken);
         _bridge.MediaReceived += OnBridgeMediaReceived;
+        _bridge.TorrentReceived += OnBridgeTorrentReceived;
         _bridge.GrabReceived += OnBridgeGrabReceived;
 
         _tray = new SystemTrayService();
@@ -461,6 +462,15 @@ public partial class MainWindow : Window
         });
     }
 
+    private void OnBridgeTorrentReceived(BridgeDownloadRequest req)
+    {
+        Dispatcher.Invoke(() =>
+        {
+            RestoreFromTray();
+            OpenAddDialog(req.Url, tab: 2, req.Referer, req.Cookies, req.UserAgent);
+        });
+    }
+
     private void OnBridgeGrabReceived(BridgeGrabRequest req)
     {
         Dispatcher.Invoke(() =>
@@ -491,6 +501,11 @@ public partial class MainWindow : Window
             if (arg.Equals("--url", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
             {
                 OpenAddDialog(args[++i]);
+            }
+            else if (arg.StartsWith("magnet:", StringComparison.OrdinalIgnoreCase))
+            {
+                RestoreFromTray();
+                OpenAddDialog(arg, tab: 2);
             }
             else if (File.Exists(arg) && arg.EndsWith(".torrent", StringComparison.OrdinalIgnoreCase))
             {

@@ -153,6 +153,7 @@ public partial class TorrentInfoWindow : Window
             _currentSavePath = snap.SavePath;
 
             var metaParts = new List<string>();
+            if (snap.HashFails > 0) metaParts.Add($"Hash fails: {snap.HashFails}");
             if (!string.IsNullOrWhiteSpace(snap.Comment)) metaParts.Add($"Comment: {snap.Comment}");
             if (!string.IsNullOrWhiteSpace(snap.CreatedBy)) metaParts.Add($"Created by: {snap.CreatedBy}");
             if (!string.IsNullOrWhiteSpace(snap.ErrorMessage)) metaParts.Add($"Note/Error: {snap.ErrorMessage}");
@@ -230,7 +231,11 @@ public partial class TorrentInfoWindow : Window
             TrackersGrid.ItemsSource = snap.Trackers;
 
             FooterStatusText.Text = snap.IsActiveEngineLoaded
-                ? $"Live · {snap.Files.Count} file(s) · {snap.Peers.Count} peer(s) · {snap.Trackers.Count} tracker(s)"
+                ? (snap.State is "Hashing" or "HashingPaused"
+                    ? $"Verifying existing data (Hashing)... · {snap.Files.Count} file(s)"
+                    : snap.State == "Metadata"
+                        ? "Fetching torrent metadata from peers / DHT..."
+                        : $"Live · {snap.Files.Count} file(s) · {snap.Peers.Count} peer(s) · {snap.Trackers.Count} tracker(s)")
                 : "Offline snapshot · Start torrent for live peers, trackers & piece map.";
         }
         catch (Exception ex)

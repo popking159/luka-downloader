@@ -5,6 +5,7 @@ const DEFAULTS = {
   port: 9654,
   token: "",
   minSizeBytes: 512 * 1024,
+  interceptMagnets: true,
   showVideoButton: true,
   excludedDomains: [],
   interceptExtensions: [
@@ -41,6 +42,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const extEl = document.getElementById("extensions");
   const exclEl = document.getElementById("excluded");
   const enabledEl = document.getElementById("enabled");
+  const interceptMagnetsEl = document.getElementById("interceptMagnets");
   const videoBtnEl = document.getElementById("videoBtn");
   const statusEl = document.getElementById("status");
 
@@ -66,6 +68,7 @@ document.addEventListener("DOMContentLoaded", () => {
     extEl.value = exts.join(", ");
     exclEl.value = (res.excludedDomains || []).join("\n");
     enabledEl.checked = res.enabled !== false;
+    interceptMagnetsEl.checked = res.interceptMagnets !== false;
     videoBtnEl.checked = res.showVideoButton !== false;
   });
 
@@ -77,6 +80,7 @@ document.addEventListener("DOMContentLoaded", () => {
       interceptExtensions: extEl.value.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean),
       excludedDomains: exclEl.value.split(/\r?\n/).map((s) => s.trim().toLowerCase()).filter(Boolean),
       enabled: enabledEl.checked,
+      interceptMagnets: interceptMagnetsEl.checked,
       showVideoButton: videoBtnEl.checked
     };
     api.storage.local.set(data, () => {
