@@ -93,6 +93,8 @@ public class DownloadItem
     public int TorrentPeers { get; set; }
     public int TorrentSeeds { get; set; }
     public double TorrentUploadSpeedBytesPerSec { get; set; }
+    public long TorrentUploadSpeedLimitBytes { get; set; }
+    public bool TorrentSeedAfterComplete { get; set; }
 
     public string? ErrorMessage { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;

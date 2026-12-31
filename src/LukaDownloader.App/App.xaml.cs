@@ -156,9 +156,11 @@ public partial class App : System.Windows.Application
             var addDlg = new AddDownloadDialog(manager);
             var settingsDlg = new SettingsDialog(manager);
             var aboutDlg = new AboutDialog(manager);
+            var torrentWin = new TorrentInfoWindow(manager);
             _ = addDlg;
             _ = settingsDlg;
             _ = aboutDlg;
+            _ = torrentWin;
             _ = mainWindow;
 
             bridge.Stop();

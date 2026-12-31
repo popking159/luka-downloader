@@ -47,6 +47,7 @@
             </MenuItem>
             <MenuItem Header="{Binding [MenuTools], Source={x:Static loc:LocalizationService.Instance}}">
                 <MenuItem Header="{Binding [SiteGrabber], Source={x:Static loc:LocalizationService.Instance}}" Click="SiteGrabber_Click"/>
+                <MenuItem Header="{Binding [TorrentsWindow], Source={x:Static loc:LocalizationService.Instance}}" Click="TorrentsWindow_Click"/>
                 <MenuItem Header="{Binding [Scheduler], Source={x:Static loc:LocalizationService.Instance}}" Click="Scheduler_Click"/>
                 <MenuItem Header="{Binding [BrowserSetup], Source={x:Static loc:LocalizationService.Instance}}" Click="BrowserSetup_Click"/>
                 <Separator/>
@@ -74,8 +75,11 @@
                     <Button Margin="0,0,6,0" Click="BatchAdd_Click">
                         <TextBlock Text="{Binding [BatchAdd], Source={x:Static loc:LocalizationService.Instance}}"/>
                     </Button>
-                    <Button Margin="0,0,12,0" Click="SiteGrabber_Click">
+                    <Button Margin="0,0,6,0" Click="SiteGrabber_Click">
                         <TextBlock Text="{Binding [SiteGrabber], Source={x:Static loc:LocalizationService.Instance}}"/>
+                    </Button>
+                    <Button Margin="0,0,12,0" Click="TorrentsWindow_Click">
+                        <TextBlock Text="{Binding [TorrentsWindow], Source={x:Static loc:LocalizationService.Instance}}"/>
                     </Button>
 
                     <Button Margin="0,0,4,0" Click="ResumeSelected_Click">
@@ -192,6 +196,7 @@
                         <MenuItem x:Name="MoveQueueMenu" Header="{Binding [CtxMoveToQueue], Source={x:Static loc:LocalizationService.Instance}}"/>
                         <MenuItem Header="{Binding [CtxCopyUrl], Source={x:Static loc:LocalizationService.Instance}}" Click="CopyUrl_Click"/>
                         <MenuItem Header="{Binding [CtxCopyStatus], Source={x:Static loc:LocalizationService.Instance}}" Click="CopyStatus_Click"/>
+                        <MenuItem Header="{Binding [CtxTorrentDetails], Source={x:Static loc:LocalizationService.Instance}}" Click="TorrentDetails_Click"/>
                         <MenuItem Header="{Binding [CtxProperties], Source={x:Static loc:LocalizationService.Instance}}" Click="Properties_Click"/>
                         <Separator/>
                         <MenuItem Header="{Binding [CtxRemove], Source={x:Static loc:LocalizationService.Instance}}" Click="DeleteSelected_Click"/>
@@ -202,13 +207,18 @@
                     <DataGridTextColumn x:Name="ColFileName" Header="File Name" Binding="{Binding FileName}" Width="260"/>
                     <DataGridTextColumn x:Name="ColSize" Header="Size" Binding="{Binding SizeText}" Width="90"/>
                     <DataGridTextColumn x:Name="ColStatus" Header="Status" Binding="{Binding StatusText}" Width="125"/>
-                    <DataGridTemplateColumn x:Name="ColProgress" Header="Progress" Width="150">
+                    <DataGridTemplateColumn x:Name="ColProgress" Header="Progress" Width="165">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
                                 <Grid Margin="6,0">
-                                    <ProgressBar Minimum="0" Maximum="100" Value="{Binding ProgressPercent, Mode=OneWay}" Height="16"/>
-                                    <TextBlock Text="{Binding ProgressLabel}" FontSize="11" FontWeight="SemiBold"
-                                               HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="White"/>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="46"/>
+                                    </Grid.ColumnDefinitions>
+                                    <ProgressBar Grid.Column="0" Minimum="0" Maximum="100" Value="{Binding ProgressPercent, Mode=OneWay}" Height="10" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding ProgressLabel}" FontSize="11" FontWeight="SemiBold"
+                                               HorizontalAlignment="Right" VerticalAlignment="Center"
+                                               Foreground="{DynamicResource ProgressTextBrush}"/>
                                 </Grid>
                             </DataTemplate>
                         </DataGridTemplateColumn.CellTemplate>

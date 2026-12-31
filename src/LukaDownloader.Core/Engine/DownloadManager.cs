@@ -453,6 +453,38 @@ public sealed class DownloadManager : IAsyncDisposable
         }
     }
 
+    public Task<TorrentLiveSnapshot?> GetTorrentSnapshotAsync(string itemId)
+    {
+        var item = GetItem(itemId);
+        if (item is null || item.Protocol != DownloadProtocol.Torrent)
+            return Task.FromResult<TorrentLiveSnapshot?>(null);
+        return _torrentDownloader.GetSnapshotAsync(item)!;
+    }
+
+    public Task SetTorrentFilePriorityAsync(string itemId, int fileIndex, string priorityName)
+        => _torrentDownloader.SetFilePriorityAsync(itemId, fileIndex, priorityName);
+
+    public Task AddTorrentTrackerAsync(string itemId, string trackerUrl)
+        => _torrentDownloader.AddTrackerAsync(itemId, trackerUrl);
+
+    public Task ForceTorrentAnnounceAsync(string itemId)
+        => _torrentDownloader.ForceAnnounceAsync(itemId);
+
+    public Task ForceTorrentRecheckAsync(string itemId)
+        => _torrentDownloader.ForceHashCheckAsync(itemId);
+
+    public async Task UpdateTorrentLimitsAsync(string itemId, long dlBytesPerSec, long ulBytesPerSec)
+    {
+        var item = GetItem(itemId);
+        if (item is not null)
+        {
+            item.PerDownloadSpeedLimitBytes = Math.Max(0, dlBytesPerSec);
+            item.TorrentUploadSpeedLimitBytes = Math.Max(0, ulBytesPerSec);
+            _dirty = true;
+        }
+        await _torrentDownloader.UpdateLimitsAsync(itemId, dlBytesPerSec, ulBytesPerSec).ConfigureAwait(false);
+    }
+
     public Task SaveStateAsync() => _store.SaveDownloadsAsync(GetAllItems());
 
     public async ValueTask DisposeAsync()

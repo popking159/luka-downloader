@@ -64,17 +64,17 @@ public partial class PropertiesDialog : Window
 
             if (res.IsMatch == true)
             {
-                VerifyResultText.Foreground = System.Windows.Media.Brushes.LimeGreen;
+                VerifyResultText.Foreground = TryFindResource("SuccessBrush") as System.Windows.Media.Brush ?? System.Windows.Media.Brushes.LimeGreen;
                 VerifyResultText.Text = $"MATCH ({res.Algorithm} verified OK)";
             }
             else if (res.IsMatch == false)
             {
-                VerifyResultText.Foreground = System.Windows.Media.Brushes.OrangeRed;
+                VerifyResultText.Foreground = TryFindResource("DangerBrush") as System.Windows.Media.Brush ?? System.Windows.Media.Brushes.OrangeRed;
                 VerifyResultText.Text = $"MISMATCH ({res.Algorithm} does not match expected hash)";
             }
             else
             {
-                VerifyResultText.Foreground = System.Windows.Media.Brushes.DeepSkyBlue;
+                VerifyResultText.Foreground = TryFindResource("AccentBrush") as System.Windows.Media.Brush ?? System.Windows.Media.Brushes.DeepSkyBlue;
                 VerifyResultText.Text = $"{res.Algorithm} computed.";
             }
         }

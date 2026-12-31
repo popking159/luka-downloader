@@ -545,6 +545,20 @@ public partial class MainWindow : Window
         }
     }
 
+    private void TorrentsWindow_Click(object sender, RoutedEventArgs e)
+    {
+        var firstTorrent = GetSelectedModels().FirstOrDefault(x => x.Protocol == DownloadProtocol.Torrent);
+        var win = new TorrentInfoWindow(_manager, firstTorrent?.Id) { Owner = this };
+        win.Show();
+    }
+
+    private void TorrentDetails_Click(object sender, RoutedEventArgs e)
+    {
+        var first = GetSelectedModels().FirstOrDefault();
+        var win = new TorrentInfoWindow(_manager, first?.Protocol == DownloadProtocol.Torrent ? first.Id : null) { Owner = this };
+        win.Show();
+    }
+
     private void Scheduler_Click(object sender, RoutedEventArgs e)
     {
         var dlg = new SchedulerDialog(_manager) { Owner = this };
@@ -779,7 +793,9 @@ public partial class MainWindow : Window
     {
         var first = GetSelectedModels().FirstOrDefault();
         if (first is null) return;
-        if (first.Status == DownloadStatus.Completed && File.Exists(first.FullPath))
+        if (first.Protocol == DownloadProtocol.Torrent)
+            TorrentDetails_Click(sender, e);
+        else if (first.Status == DownloadStatus.Completed && File.Exists(first.FullPath))
             WindowsIntegrationService.OpenFile(first.FullPath);
         else
             Properties_Click(sender, e);
