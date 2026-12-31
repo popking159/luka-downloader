@@ -34,3 +34,5 @@ TestResults/
 settings.json
 downloads.json
 *.key
+bridge-config.json
+extension-firefox/

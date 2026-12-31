@@ -43,6 +43,7 @@ public sealed class LocalBridgeServer : IDisposable
 
     public int Port { get; private set; }
     public bool IsRunning => _listener is not null;
+    public DateTimeOffset? LastClientActivity { get; private set; }
 
     public event Action<BridgeDownloadRequest>? MediaReceived;
     public event Action<BridgeGrabRequest>? GrabReceived;
@@ -82,6 +83,8 @@ public sealed class LocalBridgeServer : IDisposable
         while (!ct.IsCancellationRequested && _listener is not null)
         {
             TcpClient client;
+            LastClientActivity = DateTimeOffset.UtcNow;
+
             try
             {
                 client = await _listener.AcceptTcpClientAsync(ct).ConfigureAwait(false);
@@ -118,6 +121,7 @@ public sealed class LocalBridgeServer : IDisposable
             // Health endpoint does not require token so extension can display online/offline state
             if (method.Equals("GET", StringComparison.OrdinalIgnoreCase) && path.Equals("/health", StringComparison.OrdinalIgnoreCase))
             {
+                LastClientActivity = DateTimeOffset.UtcNow;
                 var payload = JsonSerializer.Serialize(new
                 {
                     app = "Luka Downloader",
@@ -137,6 +141,8 @@ public sealed class LocalBridgeServer : IDisposable
                 await WriteResponseAsync(stream, 401, "Unauthorized", "{\"error\":\"Invalid or missing X-Luka-Token\"}", ct).ConfigureAwait(false);
                 return;
             }
+
+            LastClientActivity = DateTimeOffset.UtcNow;
 
             try
             {

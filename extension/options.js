@@ -17,6 +17,19 @@ const DEFAULTS = {
   ]
 };
 
+async function loadBundledConfig() {
+  try {
+    const url = api.runtime.getURL("bridge-config.json");
+    const resp = await fetch(url, { cache: "no-store" });
+    if (!resp.ok) return null;
+    const cfg = await resp.json();
+    if (cfg && typeof cfg.token === "string" && cfg.token.trim().length > 0) {
+      return { port: cfg.port || 9654, token: cfg.token.trim() };
+    }
+  } catch { /* ignore */ }
+  return null;
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   const portEl = document.getElementById("port");
   const tokenEl = document.getElementById("token");
@@ -27,9 +40,20 @@ document.addEventListener("DOMContentLoaded", () => {
   const videoBtnEl = document.getElementById("videoBtn");
   const statusEl = document.getElementById("status");
 
-  api.storage.local.get(DEFAULTS, (res) => {
-    portEl.value = res.port;
-    tokenEl.value = res.token;
+  api.storage.local.get(DEFAULTS, async (res) => {
+    let port = res.port;
+    let token = res.token;
+    if (!token) {
+      const bundled = await loadBundledConfig();
+      if (bundled) {
+        port = bundled.port;
+        token = bundled.token;
+        api.storage.local.set({ port, token });
+        statusEl.textContent = "Auto-paired with Luka Downloader desktop app ✓";
+      }
+    }
+    portEl.value = port;
+    tokenEl.value = token;
     minSizeEl.value = Math.round((res.minSizeBytes || 0) / 1024);
     extEl.value = (res.interceptExtensions || []).join(", ");
     exclEl.value = (res.excludedDomains || []).join("\n");

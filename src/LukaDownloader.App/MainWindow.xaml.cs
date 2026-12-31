@@ -87,6 +87,7 @@ public partial class MainWindow : Window
         try
         {
             _bridge.Start(_manager.Settings.BridgePort);
+            BrowserExtensionService.SyncBridgeConfig(_bridge.Port, _manager.Settings.BridgeToken);
             BridgeStatus.Text = $"{LocalizationService.Instance["StatusBridge"]}: {LocalizationService.Instance["Online"]} (127.0.0.1:{_bridge.Port})";
         }
         catch (Exception ex)

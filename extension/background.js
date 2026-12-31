@@ -19,10 +19,51 @@ const DEFAULT_SETTINGS = {
 
 const detectedMediaByTab = new Map();
 
-async function getSettings() {
-  return new Promise((resolve) => {
-    api.storage.local.get(DEFAULT_SETTINGS, (res) => resolve({ ...DEFAULT_SETTINGS, ...res }));
+async function loadBundledConfig() {
+  try {
+    const url = api.runtime.getURL("bridge-config.json");
+    const resp = await fetch(url, { cache: "no-store" });
+    if (!resp.ok) return null;
+    const cfg = await resp.json();
+    if (cfg && typeof cfg.token === "string" && cfg.token.trim().length > 0) {
+      return {
+        port: typeof cfg.port === "number" && cfg.port >= 1024 && cfg.port <= 65535 ? cfg.port : 9654,
+        token: cfg.token.trim()
+      };
+    }
+  } catch {
+    // No bundled bridge-config.json yet
+  }
+  return null;
+}
+
+async function applyBundledConfigIfNeeded(forceIfChanged = false) {
+  const bundled = await loadBundledConfig();
+  if (!bundled) return null;
+  const current = await new Promise((resolve) => {
+    api.storage.local.get({ port: 9654, token: "" }, resolve);
   });
+  if (!current.token || (forceIfChanged && (current.token !== bundled.token || current.port !== bundled.port))) {
+    await new Promise((resolve) => {
+      api.storage.local.set({ port: bundled.port, token: bundled.token }, resolve);
+    });
+    return bundled;
+  }
+  return null;
+}
+
+async function getSettings() {
+  const res = await new Promise((resolve) => {
+    api.storage.local.get(DEFAULT_SETTINGS, (r) => resolve({ ...DEFAULT_SETTINGS, ...r }));
+  });
+  if (!res.token) {
+    const bundled = await applyBundledConfigIfNeeded(true);
+    if (bundled) {
+      res.port = bundled.port;
+      res.token = bundled.token;
+    }
+  }
+  return res;
 }
 
 function getHostname(url) {
@@ -84,7 +125,7 @@ async function checkHealth() {
         const st = await statusResp.json();
         activeCount = st.activeCount || 0;
       }
-    } catch { /* token may not be configured yet */ }
+    } catch { /* token may need refresh */ }
     return { online: true, app: data.app, version: data.version, activeCount };
   } catch {
     return { online: false };
@@ -168,7 +209,7 @@ api.tabs.onRemoved.addListener((tabId) => {
   detectedMediaByTab.delete(tabId);
 });
 
-// Context menus
+// Context menus & automatic pairing on install/startup
 function setupMenus() {
   api.contextMenus.removeAll(() => {
     api.contextMenus.create({
@@ -184,8 +225,23 @@ function setupMenus() {
   });
 }
 
-api.runtime.onInstalled.addListener(setupMenus);
-if (api.runtime.onStartup) api.runtime.onStartup.addListener(setupMenus);
+async function autoPairAndPing() {
+  await applyBundledConfigIfNeeded(true);
+  await checkHealth();
+}
+
+api.runtime.onInstalled.addListener(() => {
+  setupMenus();
+  autoPairAndPing();
+});
+if (api.runtime.onStartup) {
+  api.runtime.onStartup.addListener(() => {
+    setupMenus();
+    autoPairAndPing();
+  });
+}
+// Also attempt auto-pair immediately when service worker wakes up
+autoPairAndPing();
 
 api.contextMenus.onClicked.addListener(async (info, tab) => {
   if (info.menuItemId === "luka-download-link") {

@@ -10,8 +10,8 @@
     <ApplicationIcon>Assets\luka.ico</ApplicationIcon>
     <AssemblyName>LukaDownloader</AssemblyName>
     <RootNamespace>LukaDownloader.App</RootNamespace>
-    <Version>1.0.1</Version>
-    <InformationalVersion>1.00.01</InformationalVersion>
+    <Version>1.0.2</Version>
+    <InformationalVersion>1.00.02</InformationalVersion>
     <Authors>popking159</Authors>
     <Product>Luka Downloader</Product>
     <Company>popking159</Company>
