@@ -53,8 +53,8 @@ jobs:
       - name: Smoke test self-test CLI
         shell: pwsh
         run: |
-          & ".\dist\LukaDownloader\LukaDownloader.exe" --self-test
-          if ($LASTEXITCODE -ne 0) { throw "Smoke self-test failed with code $LASTEXITCODE" }
+          $p = Start-Process -FilePath ".\dist\LukaDownloader\LukaDownloader.exe" -ArgumentList "--self-test" -Wait -PassThru -NoNewWindow
+          if ($p.ExitCode -ne 0) { throw "Smoke self-test failed with code $($p.ExitCode)" }
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4

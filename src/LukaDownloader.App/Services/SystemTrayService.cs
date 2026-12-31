@@ -55,6 +55,8 @@ public sealed class SystemTrayService : IDisposable
         var icoPath = Path.Combine(AppContext.BaseDirectory, "Assets", "luka.ico");
         if (File.Exists(icoPath))
             icon = new Icon(icoPath);
+        else if (!string.IsNullOrEmpty(Environment.ProcessPath) && Icon.ExtractAssociatedIcon(Environment.ProcessPath) is { } embedded)
+            icon = embedded;
         else
             icon = SystemIcons.Application;
 
