@@ -118,14 +118,24 @@ public partial class App : System.Windows.Application
         var tempDir = Path.Combine(Path.GetTempPath(), $"luka_selftest_{Guid.NewGuid():N}");
         try
         {
-            // Verify localization & both theme dictionaries load cleanly
+            // Verify all 8 languages & RTL switching
+            foreach (var lang in LocalizationService.SupportedLanguages)
+            {
+                LocalizationService.Instance.CurrentLanguage = lang.Code;
+                if (LocalizationService.Instance["AppTitle"].Length == 0)
+                    throw new InvalidOperationException($"Missing AppTitle translation for {lang.Code}");
+            }
             LocalizationService.Instance.CurrentLanguage = "ar";
             if (LocalizationService.Instance.FlowDirection != System.Windows.FlowDirection.RightToLeft)
                 throw new InvalidOperationException("Arabic RTL flow direction check failed.");
             LocalizationService.Instance.CurrentLanguage = "en";
 
-            ThemeService.Apply("Light");
-            ThemeService.Apply("Dark");
+            // Verify all 4 premium themes load cleanly
+            foreach (var theme in ThemeService.AvailableThemes)
+            {
+                ThemeService.Apply(theme.Id);
+            }
+            ThemeService.Apply(ThemeService.DefaultThemeId);
 
             // Verify core StateStore, DownloadManager, and LocalBridgeServer
             var store = new StateStore(tempDir);

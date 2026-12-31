@@ -19,7 +19,7 @@ public class AppSettings
     public bool GlobalSpeedLimitEnabled { get; set; }
 
     public string Language { get; set; } = "en";
-    public string Theme { get; set; } = "Dark";
+    public string Theme { get; set; } = "MidnightNeon";
 
     public bool MonitorClipboard { get; set; } = true;
     public List<string> ClipboardExtensions { get; set; } =

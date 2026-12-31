@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -7,6 +7,7 @@
     <AssemblyName>LukaDownloader.Core</AssemblyName>
     <RootNamespace>LukaDownloader.Core</RootNamespace>
     <Version>1.0.0</Version>
+    <InformationalVersion>1.00.00</InformationalVersion>
     <Authors>popking159</Authors>
     <Product>Luka Downloader</Product>
   </PropertyGroup>

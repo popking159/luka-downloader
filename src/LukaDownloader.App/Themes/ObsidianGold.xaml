@@ -1,0 +1,33 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Premium Theme 2: Obsidian Gold (Velvet Charcoal + Champagne Gold) -->
+    <SolidColorBrush x:Key="BgPrimary" Color="#0C0A09"/>
+    <SolidColorBrush x:Key="BgSecondary" Color="#171412"/>
+    <SolidColorBrush x:Key="BgSurface" Color="#241E1A"/>
+    <SolidColorBrush x:Key="BgSurfaceHover" Color="#332922"/>
+    <SolidColorBrush x:Key="BgPopup" Color="#1C1815"/>
+    <SolidColorBrush x:Key="BgInput" Color="#110E0C"/>
+    <SolidColorBrush x:Key="BorderBrushSubtle" Color="#3D3127"/>
+    <SolidColorBrush x:Key="FgPrimary" Color="#FAF3E8"/>
+    <SolidColorBrush x:Key="FgSecondary" Color="#C2B29F"/>
+    <SolidColorBrush x:Key="FgMuted" Color="#8C7B68"/>
+    <SolidColorBrush x:Key="FgOnAccent" Color="#17110A"/>
+    <SolidColorBrush x:Key="AccentBrush" Color="#F59E0B"/>
+    <SolidColorBrush x:Key="AccentSecondary" Color="#D97706"/>
+    <SolidColorBrush x:Key="AccentHover" Color="#FBBF24"/>
+    <SolidColorBrush x:Key="SuccessBrush" Color="#34D399"/>
+    <SolidColorBrush x:Key="WarningBrush" Color="#FBBF24"/>
+    <SolidColorBrush x:Key="DangerBrush" Color="#F87171"/>
+    <SolidColorBrush x:Key="SelectionBrush" Color="#453216"/>
+    <SolidColorBrush x:Key="RowAltBrush" Color="#13100E"/>
+
+    <LinearGradientBrush x:Key="AccentGradient" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#D97706" Offset="0"/>
+        <GradientStop Color="#F59E0B" Offset="0.6"/>
+        <GradientStop Color="#FDE047" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="ProgressGradient" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#B45309" Offset="0"/>
+        <GradientStop Color="#FBBF24" Offset="1"/>
+    </LinearGradientBrush>
+</ResourceDictionary>

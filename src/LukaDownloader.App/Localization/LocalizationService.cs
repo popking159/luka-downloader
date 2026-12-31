@@ -1,7 +1,11 @@
 using System.ComponentModel;
-using System.Windows;
 
 namespace LukaDownloader.App.Localization;
+
+public sealed record LanguageOption(string Code, string DisplayName)
+{
+    public override string ToString() => DisplayName;
+}
 
 public sealed class LocalizationService : INotifyPropertyChanged
 {
@@ -43,15 +47,15 @@ public sealed class LocalizationService : INotifyPropertyChanged
         return key;
     }
 
-    public static IReadOnlyList<(string Code, string DisplayName)> SupportedLanguages { get; } =
+    public static IReadOnlyList<LanguageOption> SupportedLanguages { get; } =
     [
-        ("en", "English"),
-        ("ar", "العربية"),
-        ("fr", "Français"),
-        ("es", "Español"),
-        ("de", "Deutsch"),
-        ("pt", "Português"),
-        ("tr", "Türkçe"),
-        ("ru", "Русский")
+        new("en", "English"),
+        new("ar", "العربية (Arabic)"),
+        new("fr", "Français"),
+        new("es", "Español"),
+        new("de", "Deutsch"),
+        new("pt", "Português"),
+        new("tr", "Türkçe"),
+        new("ru", "Русский")
     ];
 }

@@ -79,4 +79,13 @@ public class StateStoreAndSchedulerTests
         Assert.False(SchedulerService.ShouldTrigger(q, saturday, true, q.StartTime, null));
         Assert.False(SchedulerService.ShouldTrigger(q, tooEarly, true, q.StartTime, null));
     }
+
+    [Fact]
+    public void SelfUpdater_ComparesTwoDigitVersionFormatCorrectly()
+    {
+        Assert.True(SelfUpdater.CompareVersions("1.00.01", "1.00.00") > 0);
+        Assert.True(SelfUpdater.CompareVersions("1.00.00", "1.00.00") == 0);
+        Assert.True(SelfUpdater.CompareVersions("1.00.00", "1.00.01") < 0);
+        Assert.True(SelfUpdater.CompareVersions("1.01.00", "1.00.99") > 0);
+    }
 }

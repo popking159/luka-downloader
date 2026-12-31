@@ -28,11 +28,7 @@
                         <ComboBox x:Name="LangCombo" Grid.Row="0" Grid.Column="1" VerticalAlignment="Center"/>
 
                         <TextBlock Grid.Row="1" Grid.Column="0" Text="Theme:" VerticalAlignment="Center" Foreground="{DynamicResource FgSecondary}"/>
-                        <ComboBox x:Name="ThemeCombo" Grid.Row="1" Grid.Column="1" VerticalAlignment="Center">
-                            <ComboBoxItem Content="Dark"/>
-                            <ComboBoxItem Content="Light"/>
-                            <ComboBoxItem Content="System"/>
-                        </ComboBox>
+                        <ComboBox x:Name="ThemeCombo" Grid.Row="1" Grid.Column="1" VerticalAlignment="Center"/>
                     </Grid>
 
                     <CheckBox x:Name="AutostartCheck" Content="Launch Luka Downloader when Windows starts" Margin="0,16,0,6"/>

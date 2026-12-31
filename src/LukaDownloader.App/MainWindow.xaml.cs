@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -27,6 +27,7 @@ public partial class MainWindow : Window
     private string _selectedCategoryKey = "All";
     private string? _selectedQueueFilter;
     private bool _exiting;
+    private bool _syncingSelectors;
 
     public MainWindow(DownloadManager manager)
     {
@@ -63,7 +64,10 @@ public partial class MainWindow : Window
         LocalizationService.Instance.PropertyChanged += (_, _) => Dispatcher.Invoke(RefreshLocalizedLabels);
 
         BuildLanguageMenu();
+        BuildThemeMenu();
+        InitQuickSelectors();
         PopulateExistingItems();
+        RefreshLocalizedLabels();
         RefreshSidebar();
         RefreshSpeedLimitButton();
 
@@ -94,19 +98,106 @@ public partial class MainWindow : Window
     private void BuildLanguageMenu()
     {
         LanguageMenu.Items.Clear();
-        foreach (var (code, displayName) in LocalizationService.SupportedLanguages)
+        foreach (var opt in LocalizationService.SupportedLanguages)
         {
-            var mi = new System.Windows.Controls.MenuItem { Header = displayName, Tag = code, IsCheckable = true, IsChecked = code == _manager.Settings.Language };
-            mi.Click += async (_, _) =>
+            var mi = new System.Windows.Controls.MenuItem
             {
-                _manager.Settings.Language = code;
-                await _manager.UpdateSettingsAsync(_manager.Settings);
-                LocalizationService.Instance.CurrentLanguage = code;
-                foreach (System.Windows.Controls.MenuItem other in LanguageMenu.Items)
-                    other.IsChecked = Equals(other.Tag, code);
+                Header = opt.DisplayName,
+                Tag = opt.Code,
+                IsCheckable = true,
+                IsChecked = opt.Code == _manager.Settings.Language
             };
+            mi.Click += async (_, _) => await ApplyLanguageAsync(opt.Code);
             LanguageMenu.Items.Add(mi);
         }
+    }
+
+    private void BuildThemeMenu()
+    {
+        ThemeMenu.Items.Clear();
+        var currentTheme = ThemeService.NormalizeThemeId(_manager.Settings.Theme);
+        foreach (var opt in ThemeService.AvailableThemes)
+        {
+            var mi = new System.Windows.Controls.MenuItem
+            {
+                Header = opt.DisplayName,
+                Tag = opt.Id,
+                IsCheckable = true,
+                IsChecked = opt.Id.Equals(currentTheme, StringComparison.OrdinalIgnoreCase)
+            };
+            mi.Click += async (_, _) => await ApplyThemeAsync(opt.Id);
+            ThemeMenu.Items.Add(mi);
+        }
+    }
+
+    private void InitQuickSelectors()
+    {
+        _syncingSelectors = true;
+        try
+        {
+            LangQuickCombo.ItemsSource = LocalizationService.SupportedLanguages;
+            LangQuickCombo.SelectedValue = _manager.Settings.Language;
+
+            ThemeQuickCombo.ItemsSource = ThemeService.AvailableThemes;
+            ThemeQuickCombo.SelectedValue = ThemeService.NormalizeThemeId(_manager.Settings.Theme);
+        }
+        finally
+        {
+            _syncingSelectors = false;
+        }
+    }
+
+    private async Task ApplyLanguageAsync(string code)
+    {
+        _manager.Settings.Language = code;
+        LocalizationService.Instance.CurrentLanguage = code;
+        SyncSelectorStates();
+        await _manager.UpdateSettingsAsync(_manager.Settings);
+    }
+
+    private async Task ApplyThemeAsync(string themeId)
+    {
+        var normalized = ThemeService.NormalizeThemeId(themeId);
+        _manager.Settings.Theme = normalized;
+        ThemeService.Apply(normalized);
+        SyncSelectorStates();
+        await _manager.UpdateSettingsAsync(_manager.Settings);
+    }
+
+    private void SyncSelectorStates()
+    {
+        _syncingSelectors = true;
+        try
+        {
+            var lang = _manager.Settings.Language;
+            var theme = ThemeService.NormalizeThemeId(_manager.Settings.Theme);
+
+            foreach (System.Windows.Controls.MenuItem mi in LanguageMenu.Items)
+                mi.IsChecked = Equals(mi.Tag, lang);
+            foreach (System.Windows.Controls.MenuItem mi in ThemeMenu.Items)
+                mi.IsChecked = Equals(mi.Tag, theme);
+
+            LangQuickCombo.SelectedValue = lang;
+            ThemeQuickCombo.SelectedValue = theme;
+        }
+        finally
+        {
+            _syncingSelectors = false;
+        }
+    }
+
+    private async void LangQuickCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_syncingSelectors) return;
+        if (LangQuickCombo.SelectedValue is string code)
+            await ApplyLanguageAsync(code);
+    }
+
+    private async void ThemeQuickCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_syncingSelectors) return;
+        if (ThemeQuickCombo.SelectedValue is string themeId)
+            await ApplyThemeAsync(themeId);
     }
 
     private void PopulateExistingItems()
@@ -120,9 +211,25 @@ public partial class MainWindow : Window
 
     private void RefreshLocalizedLabels()
     {
+        var loc = LocalizationService.Instance;
+        ColFileName.Header = loc["ColFileName"];
+        ColSize.Header = loc["ColSize"];
+        ColStatus.Header = loc["ColStatus"];
+        ColProgress.Header = loc["ColProgress"];
+        ColSpeed.Header = loc["ColSpeed"];
+        ColEta.Header = loc["ColEta"];
+        ColConnections.Header = loc["ColConnections"];
+        ColCategory.Header = loc["ColCategory"];
+        ColQueue.Header = loc["ColQueue"];
+        ColDate.Header = loc["ColDate"];
+
+        if (_bridge.IsRunning)
+            BridgeStatus.Text = $"{loc["StatusBridge"]}: {loc["Online"]} (127.0.0.1:{_bridge.Port})";
+
         RefreshSidebar();
         RefreshSpeedLimitButton();
         _tray.RefreshLabels(_manager.Settings.GlobalSpeedLimitEnabled);
+        SyncSelectorStates();
         foreach (var vm in _rowMap.Values) vm.Refresh();
     }
 
@@ -214,7 +321,7 @@ public partial class MainWindow : Window
 
         TotalSpeedStatus.Text = $"{loc["StatusTotalSpeed"]}: {FormatUtils.FormatSpeed(totalSpeed)}";
         ActiveCountStatus.Text = $"{loc["StatusActive"]}: {active}";
-        TotalCountStatus.Text = $"{all.Count} item(s)";
+        TotalCountStatus.Text = $"{all.Count} {loc["Items"]}";
 
         RenderSegmentsForSelected();
     }
@@ -458,6 +565,8 @@ public partial class MainWindow : Window
         var dlg = new SettingsDialog(_manager) { Owner = this };
         if (dlg.ShowDialog() == true)
         {
+            SyncSelectorStates();
+            RefreshLocalizedLabels();
             RefreshSpeedLimitButton();
             RefreshSidebar();
             if (_manager.Settings.BridgePort != oldPort)
@@ -467,9 +576,7 @@ public partial class MainWindow : Window
 
     private async void ToggleTheme_Click(object sender, RoutedEventArgs e)
     {
-        _manager.Settings.Theme = _manager.Settings.Theme.Equals("Light", StringComparison.OrdinalIgnoreCase) ? "Dark" : "Light";
-        ThemeService.Apply(_manager.Settings.Theme);
-        await _manager.UpdateSettingsAsync(_manager.Settings);
+        await ApplyThemeAsync(ThemeService.CycleNext(_manager.Settings.Theme));
     }
 
     private void About_Click(object sender, RoutedEventArgs e)

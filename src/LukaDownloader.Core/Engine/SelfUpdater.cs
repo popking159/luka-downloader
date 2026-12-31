@@ -17,7 +17,7 @@ public sealed class UpdateCheckResult
 
 public sealed class SelfUpdater
 {
-    public const string CurrentVersion = "1.0.0";
+    public const string CurrentVersion = "1.00.00";
     private const string LatestReleaseApi = "https://api.github.com/repos/popking159/luka-downloader/releases/latest";
 
     public async Task<UpdateCheckResult> CheckForUpdatesAsync(AppSettings settings, CancellationToken ct = default)
@@ -111,8 +111,35 @@ public sealed class SelfUpdater
 
     public static int CompareVersions(string a, string b)
     {
-        if (Version.TryParse(a, out var va) && Version.TryParse(b, out var vb))
-            return va.CompareTo(vb);
+        var pa = ParseParts(a);
+        var pb = ParseParts(b);
+        if (pa is not null && pb is not null)
+        {
+            var len = Math.Max(pa.Length, pb.Length);
+            for (var i = 0; i < len; i++)
+            {
+                var va = i < pa.Length ? pa[i] : 0;
+                var vb = i < pb.Length ? pb[i] : 0;
+                var cmp = va.CompareTo(vb);
+                if (cmp != 0) return cmp;
+            }
+            return 0;
+        }
         return string.Compare(a, b, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static int[]? ParseParts(string version)
+    {
+        if (string.IsNullOrWhiteSpace(version)) return null;
+        var clean = version.Trim().TrimStart('v', 'V').Split('-')[0];
+        var parts = clean.Split('.', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 0) return null;
+        var result = new int[parts.Length];
+        for (var i = 0; i < parts.Length; i++)
+        {
+            if (!int.TryParse(parts[i], out var n)) return null;
+            result[i] = n;
+        }
+        return result;
     }
 }

@@ -23,12 +23,10 @@ public partial class SettingsDialog : Window
         LangCombo.SelectedValuePath = "Code";
         LangCombo.SelectedValue = _settings.Language;
 
-        ThemeCombo.SelectedIndex = _settings.Theme switch
-        {
-            "Light" => 1,
-            "System" => 2,
-            _ => 0
-        };
+        ThemeCombo.ItemsSource = ThemeService.AvailableThemes;
+        ThemeCombo.DisplayMemberPath = "DisplayName";
+        ThemeCombo.SelectedValuePath = "Id";
+        ThemeCombo.SelectedValue = ThemeService.NormalizeThemeId(_settings.Theme);
 
         AutostartCheck.IsChecked = _settings.StartWithWindows;
         ClipboardCheck.IsChecked = _settings.MonitorClipboard;
@@ -114,7 +112,7 @@ public partial class SettingsDialog : Window
     private async void Save_Click(object sender, RoutedEventArgs e)
     {
         if (LangCombo.SelectedValue is string lang) _settings.Language = lang;
-        _settings.Theme = (ThemeCombo.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "Dark";
+        if (ThemeCombo.SelectedValue is string themeId) _settings.Theme = themeId;
 
         _settings.StartWithWindows = AutostartCheck.IsChecked == true;
         _settings.MonitorClipboard = ClipboardCheck.IsChecked == true;

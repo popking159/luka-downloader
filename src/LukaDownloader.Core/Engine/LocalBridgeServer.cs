@@ -121,7 +121,7 @@ public sealed class LocalBridgeServer : IDisposable
                 var payload = JsonSerializer.Serialize(new
                 {
                     app = "Luka Downloader",
-                    version = "1.0.0",
+                    version = SelfUpdater.CurrentVersion,
                     status = "ok"
                 }, JsonOptions);
                 await WriteResponseAsync(stream, 200, "OK", payload, ct).ConfigureAwait(false);

@@ -1,5 +1,7 @@
 #define MyAppName "Luka Downloader"
-#define MyAppVersion "1.0.0"
+#ifndef MyAppVersion
+#define MyAppVersion "1.00.00"
+#endif
 #define MyAppPublisher "popking159"
 #define MyAppURL "https://github.com/popking159/luka-downloader"
 #define MyAppExeName "LukaDownloader.exe"
@@ -17,7 +19,7 @@ DefaultGroupName={#MyAppName}
 AllowNoIcons=yes
 LicenseFile=..\LICENSE
 OutputDir=..\dist
-OutputBaseFilename=LukaDownloader-Setup-x64
+OutputBaseFilename=LukaDownloader-Setup-{#MyAppVersion}
 SetupIconFile=..\src\LukaDownloader.App\Assets\luka.ico
 Compression=lzma2/ultra64
 SolidCompression=yes
@@ -31,6 +33,7 @@ RestartApplications=yes
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
+Name: "arabic"; MessagesFile: "compiler:Languages\Arabic.isl"
 Name: "french"; MessagesFile: "compiler:Languages\French.isl"
 Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
 Name: "german"; MessagesFile: "compiler:Languages\German.isl"
@@ -39,7 +42,7 @@ Name: "turkish"; MessagesFile: "compiler:Languages\Turkish.isl"
 Name: "russian"; MessagesFile: "compiler:Languages\Russian.isl"
 
 [Tasks]
-Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
+Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
 Name: "autostart"; Description: "Launch Luka Downloader when Windows starts"; GroupDescription: "Startup:"
 Name: "torrentassoc"; Description: "Associate .torrent files with Luka Downloader"; GroupDescription: "File associations:"
 

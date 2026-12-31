@@ -1,6 +1,6 @@
 param(
     [switch]$SkipTests,
-    [string]$Version = "1.0.0"
+    [string]$Version = "1.00.00"
 )
 
 $ErrorActionPreference = "Stop"
@@ -18,9 +18,10 @@ if (-not $SkipTests) {
 Write-Host "[2/5] Publishing self-contained win-x64 app..." -ForegroundColor Yellow
 $pubDir = Join-Path $root "dist\LukaDownloader"
 if (Test-Path $pubDir) { Remove-Item -Recurse -Force $pubDir }
+$pubVersion = ($Version.Split('.') | ForEach-Object { [int]$_ }) -join '.'
 dotnet publish src/LukaDownloader.App/LukaDownloader.App.csproj `
     -c Release -r win-x64 --self-contained true `
-    -p:PublishSingleFile=false -p:Version=$Version `
+    -p:PublishSingleFile=false -p:Version=$pubVersion -p:InformationalVersion=$Version `
     -o $pubDir
 if ($LASTEXITCODE -ne 0) { throw "Publish failed." }
 
@@ -60,13 +61,14 @@ if ($isccCmd) {
 } else {
     $candidates = @(
         "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
-        "$env:ProgramFiles\Inno Setup 6\ISCC.exe"
+        "$env:ProgramFiles\Inno Setup 6\ISCC.exe",
+        "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe"
     )
     $isccPath = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
 }
 
 if ($isccPath) {
-    & $isccPath (Join-Path $root "installer\LukaDownloader.iss")
+    & $isccPath "/DMyAppVersion=$Version" (Join-Path $root "installer\LukaDownloader.iss")
     if ($LASTEXITCODE -ne 0) { throw "Inno Setup build failed." }
 } else {
     Write-Host "ISCC.exe not found; skipping Setup EXE compilation." -ForegroundColor DarkYellow
