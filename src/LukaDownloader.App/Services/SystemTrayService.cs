@@ -51,14 +51,7 @@ public sealed class SystemTrayService : IDisposable
             _exitItem
         ]);
 
-        Icon icon;
-        var icoPath = Path.Combine(AppContext.BaseDirectory, "Assets", "luka.ico");
-        if (File.Exists(icoPath))
-            icon = new Icon(icoPath);
-        else if (!string.IsNullOrEmpty(Environment.ProcessPath) && Icon.ExtractAssociatedIcon(Environment.ProcessPath) is { } embedded)
-            icon = embedded;
-        else
-            icon = SystemIcons.Application;
+        Icon icon = LoadAppIcon();
 
         _notifyIcon = new NotifyIcon
         {
@@ -94,6 +87,35 @@ public sealed class SystemTrayService : IDisposable
         {
             // Ignore notification errors on headless sessions
         }
+    }
+
+    private static Icon LoadAppIcon()
+    {
+        try
+        {
+            var res = System.Windows.Application.GetResourceStream(new Uri("pack://application:,,,/Assets/luka.ico"));
+            if (res?.Stream is not null)
+            {
+                using var stream = res.Stream;
+                return new Icon(stream);
+            }
+        }
+        catch
+        {
+            // Fall through to executable icon
+        }
+
+        try
+        {
+            if (!string.IsNullOrEmpty(Environment.ProcessPath) && Icon.ExtractAssociatedIcon(Environment.ProcessPath) is { } embedded)
+                return embedded;
+        }
+        catch
+        {
+            // Fall through to system icon
+        }
+
+        return SystemIcons.Application;
     }
 
     public void Dispose()

@@ -1,8 +1,10 @@
-﻿using System.IO;
+using System.IO;
 using System.Net.Http;
 using System.Windows;
+using System.Windows.Threading;
 using LukaDownloader.App.Localization;
 using LukaDownloader.App.Services;
+using LukaDownloader.App.Views;
 using LukaDownloader.Core.Engine;
 
 namespace LukaDownloader.App;
@@ -11,6 +13,47 @@ public partial class App : System.Windows.Application
 {
     private SingleInstanceService? _singleInstance;
     private MainWindow? _mainWindow;
+
+    public App()
+    {
+        DispatcherUnhandledException += OnDispatcherUnhandledException;
+        AppDomain.CurrentDomain.UnhandledException += OnDomainUnhandledException;
+    }
+
+    private static void LogCrash(string source, Exception? ex)
+    {
+        try
+        {
+            var dir = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+                "LukaDownloader");
+            Directory.CreateDirectory(dir);
+            var logPath = Path.Combine(dir, "crash.log");
+            var entry = $"[{DateTimeOffset.Now:O}] ({source}){Environment.NewLine}{ex}{Environment.NewLine}{new string('-', 60)}{Environment.NewLine}";
+            File.AppendAllText(logPath, entry);
+        }
+        catch
+        {
+            // Ignore logging failures
+        }
+    }
+
+    private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
+    {
+        LogCrash("DispatcherUnhandledException", e.Exception);
+        e.Handled = true;
+        System.Windows.MessageBox.Show(
+            $"Luka Downloader encountered an unexpected error:\n\n{e.Exception.Message}\n\nDetails were saved to %APPDATA%\\LukaDownloader\\crash.log",
+            "Luka Downloader — Error",
+            MessageBoxButton.OK,
+            MessageBoxImage.Error);
+        Shutdown(1);
+    }
+
+    private void OnDomainUnhandledException(object sender, UnhandledExceptionEventArgs e)
+    {
+        LogCrash("AppDomainUnhandledException", e.ExceptionObject as Exception);
+    }
 
     protected override async void OnStartup(StartupEventArgs e)
     {
@@ -23,38 +66,51 @@ public partial class App : System.Windows.Application
             return;
         }
 
-        _singleInstance = new SingleInstanceService();
-        if (!_singleInstance.Acquire())
+        try
         {
-            await SingleInstanceService.ForwardArgsAsync(e.Args);
-            Shutdown(0);
-            return;
-        }
-
-        var store = new StateStore();
-        var manager = new DownloadManager(store);
-        await manager.InitializeAsync();
-
-        LocalizationService.Instance.CurrentLanguage = manager.Settings.Language;
-        ThemeService.Apply(manager.Settings.Theme);
-
-        _mainWindow = new MainWindow(manager);
-        MainWindow = _mainWindow;
-        _singleInstance.ArgumentsReceived += args =>
-        {
-            Dispatcher.Invoke(() =>
+            _singleInstance = new SingleInstanceService();
+            if (!_singleInstance.Acquire())
             {
-                _mainWindow.RestoreFromTray();
-                _mainWindow.HandleCliArguments(args);
-            });
-        };
+                await SingleInstanceService.ForwardArgsAsync(e.Args);
+                Shutdown(0);
+                return;
+            }
 
-        var startMinimized = e.Args.Any(a => a.Equals("--minimized", StringComparison.OrdinalIgnoreCase));
-        if (!startMinimized)
-            _mainWindow.Show();
+            var store = new StateStore();
+            var manager = new DownloadManager(store);
+            await manager.InitializeAsync();
 
-        if (e.Args.Length > 0)
-            _mainWindow.HandleCliArguments(e.Args);
+            LocalizationService.Instance.CurrentLanguage = manager.Settings.Language;
+            ThemeService.Apply(manager.Settings.Theme);
+
+            _mainWindow = new MainWindow(manager);
+            MainWindow = _mainWindow;
+            _singleInstance.ArgumentsReceived += args =>
+            {
+                Dispatcher.Invoke(() =>
+                {
+                    _mainWindow.RestoreFromTray();
+                    _mainWindow.HandleCliArguments(args);
+                });
+            };
+
+            var startMinimized = e.Args.Any(a => a.Equals("--minimized", StringComparison.OrdinalIgnoreCase));
+            if (!startMinimized)
+                _mainWindow.Show();
+
+            if (e.Args.Length > 0)
+                _mainWindow.HandleCliArguments(e.Args);
+        }
+        catch (Exception ex)
+        {
+            LogCrash("OnStartup", ex);
+            System.Windows.MessageBox.Show(
+                $"Luka Downloader failed to start:\n\n{ex.Message}\n\nDetails were saved to %APPDATA%\\LukaDownloader\\crash.log",
+                "Luka Downloader — Startup Error",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+            Shutdown(1);
+        }
     }
 
     private static async Task<int> RunSelfTestAsync()
@@ -84,12 +140,24 @@ public partial class App : System.Windows.Application
             if (!health.Contains("Luka Downloader", StringComparison.OrdinalIgnoreCase))
                 throw new InvalidOperationException($"Unexpected health payload: {health}");
 
+            // Exercise WPF windows, embedded pack resources, and system tray icon creation
+            using var tray = new SystemTrayService();
+            var mainWindow = new MainWindow(manager);
+            var addDlg = new AddDownloadDialog(manager);
+            var settingsDlg = new SettingsDialog(manager);
+            var aboutDlg = new AboutDialog(manager);
+            _ = addDlg;
+            _ = settingsDlg;
+            _ = aboutDlg;
+            _ = mainWindow;
+
             bridge.Stop();
             Console.WriteLine("SELF-TEST OK");
             return 0;
         }
         catch (Exception ex)
         {
+            LogCrash("SelfTest", ex);
             Console.Error.WriteLine($"SELF-TEST FAILED: {ex}");
             return 1;
         }

@@ -33,6 +33,7 @@ jobs:
         run: dotnet test LukaDownloader.slnx -c Release --no-build --verbosity normal
 
       - name: Install Inno Setup
+        if: startsWith(github.ref, 'refs/tags/v')
         run: choco install innosetup -y --no-progress
 
       - name: Determine version
@@ -47,16 +48,23 @@ jobs:
           echo "version=$v" >> $env:GITHUB_OUTPUT
 
       - name: Publish, package extensions, and build installer
+        if: startsWith(github.ref, 'refs/tags/v')
         shell: pwsh
         run: ./build.ps1 -SkipTests -Version "${{ steps.ver.outputs.version }}"
 
       - name: Smoke test self-test CLI
         shell: pwsh
         run: |
-          $p = Start-Process -FilePath ".\dist\LukaDownloader\LukaDownloader.exe" -ArgumentList "--self-test" -Wait -PassThru -NoNewWindow
+          if (Test-Path ".\dist\LukaDownloader\LukaDownloader.exe") {
+            $exe = ".\dist\LukaDownloader\LukaDownloader.exe"
+          } else {
+            $exe = ".\src\LukaDownloader.App\bin\Release\net10.0-windows\LukaDownloader.exe"
+          }
+          $p = Start-Process -FilePath $exe -ArgumentList "--self-test" -Wait -PassThru -NoNewWindow
           if ($p.ExitCode -ne 0) { throw "Smoke self-test failed with code $($p.ExitCode)" }
 
       - name: Upload build artifacts
+        if: startsWith(github.ref, 'refs/tags/v')
         uses: actions/upload-artifact@v4
         with:
           name: LukaDownloader-Windows-x64
