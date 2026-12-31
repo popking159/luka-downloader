@@ -65,6 +65,8 @@
                     </MenuItem>
                     <MenuItem x:Name="LanguageMenu" Header="{Binding [MenuLanguage], Source={x:Static loc:LocalizationService.Instance}}"/>
                     <MenuItem Header="{Binding [MenuHelp], Source={x:Static loc:LocalizationService.Instance}}">
+                        <MenuItem Header="{Binding [CheckUpdates], Source={x:Static loc:LocalizationService.Instance}}" Click="CheckUpdates_Click"/>
+                        <Separator/>
                         <MenuItem Header="{Binding [About], Source={x:Static loc:LocalizationService.Instance}}" Click="About_Click"/>
                     </MenuItem>
                 </Menu>

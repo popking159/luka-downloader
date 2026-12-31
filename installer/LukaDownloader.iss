@@ -1,6 +1,6 @@
 #define MyAppName "Luka Downloader"
 #ifndef MyAppVersion
-#define MyAppVersion "1.00.07"
+#define MyAppVersion "1.00.08"
 #endif
 #define MyAppPublisher "popking159"
 #define MyAppURL "https://github.com/popking159/luka-downloader"
@@ -28,6 +28,7 @@ PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 UninstallDisplayIcon={app}\{#MyAppExeName}
+AppMutex=Global\LukaDownloader_SingleInstance_Mutex
 CloseApplications=yes
 RestartApplications=yes
 
@@ -69,3 +70,4 @@ Root: HKCU; Subkey: "Software\Classes\magnet\shell\open\command"; ValueType: str
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#MyAppExeName}"; Flags: nowait skipifnotsilent

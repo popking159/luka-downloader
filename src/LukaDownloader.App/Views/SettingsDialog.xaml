@@ -234,7 +234,10 @@
                     <TextBlock x:Name="ToolLogText" Foreground="{DynamicResource AccentBrush}" Margin="0,0,0,16" TextWrapping="Wrap"/>
 
                     <Separator Margin="0,0,0,14"/>
-                    <CheckBox x:Name="AutoUpdateCheck" Content="Automatically check for Luka Downloader updates" Margin="0,4"/>
+                    <DockPanel Margin="0,4" LastChildFill="True">
+                        <Button DockPanel.Dock="Right" Content="Check Now..." Padding="12,4" Click="CheckAppUpdate_Click"/>
+                        <CheckBox x:Name="AutoUpdateCheck" Content="Automatically check for Luka Downloader updates" VerticalAlignment="Center"/>
+                    </DockPanel>
                     <CheckBox x:Name="AutoToolsCheck" Content="Automatically keep yt-dlp &amp; FFmpeg up to date" Margin="0,4"/>
                     <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
                         <TextBlock Text="Browser Bridge Port:" VerticalAlignment="Center" Margin="0,0,8,0" Foreground="{DynamicResource FgSecondary}"/>

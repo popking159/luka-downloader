@@ -318,4 +318,10 @@ public partial class SettingsDialog : Window
 
         DialogResult = true;
     }
+
+    private void CheckAppUpdate_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new AboutDialog(_manager, autoCheckOnOpen: true) { Owner = this };
+        dlg.ShowDialog();
+    }
 }

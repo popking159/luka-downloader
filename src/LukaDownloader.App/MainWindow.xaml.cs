@@ -76,6 +76,8 @@ public partial class MainWindow : Window
         {
             _clipboard.Attach(this);
             StartBridge();
+            if (_manager.Settings.AutoCheckUpdates)
+                _ = CheckForUpdatesOnStartupAsync();
         };
 
         _uiTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(450) };
@@ -640,9 +642,50 @@ public partial class MainWindow : Window
         await ApplyThemeAsync(ThemeService.CycleNext(_manager.Settings.Theme));
     }
 
+    private async Task CheckForUpdatesOnStartupAsync()
+    {
+        try
+        {
+            await Task.Delay(4000).ConfigureAwait(false);
+            if (_exiting) return;
+
+            var updater = new SelfUpdater();
+            var res = await updater.CheckForUpdatesAsync(_manager.Settings).ConfigureAwait(false);
+            if (_exiting || !res.UpdateAvailable || string.IsNullOrWhiteSpace(res.InstallerUrl))
+                return;
+
+            Dispatcher.Invoke(() =>
+            {
+                if (_exiting) return;
+                _tray.ShowNotification("Update Available", $"Luka Downloader v{res.LatestVersion} is available.");
+                var answer = System.Windows.MessageBox.Show(
+                    this,
+                    $"Luka Downloader v{res.LatestVersion} is available!\nOpen the updater to view changes and install?",
+                    "Update Available",
+                    MessageBoxButton.YesNo,
+                    MessageBoxImage.Information);
+                if (answer == MessageBoxResult.Yes)
+                {
+                    var dlg = new AboutDialog(_manager, autoCheckOnOpen: false, onBeforeInstallExit: ExitApplication, preloadedUpdate: res) { Owner = this };
+                    dlg.ShowDialog();
+                }
+            });
+        }
+        catch
+        {
+            // Silently ignore offline or transient errors during background startup check
+        }
+    }
+
+    private void CheckUpdates_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new AboutDialog(_manager, autoCheckOnOpen: true, onBeforeInstallExit: ExitApplication) { Owner = this };
+        dlg.ShowDialog();
+    }
+
     private void About_Click(object sender, RoutedEventArgs e)
     {
-        var dlg = new AboutDialog(_manager) { Owner = this };
+        var dlg = new AboutDialog(_manager, onBeforeInstallExit: ExitApplication) { Owner = this };
         dlg.ShowDialog();
     }
 
