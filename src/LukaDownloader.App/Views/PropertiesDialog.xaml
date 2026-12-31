@@ -30,7 +30,17 @@
                         <TextBox x:Name="SpeedLimitBox" Width="100"/>
                     </StackPanel>
 
-                    <TextBlock x:Name="StatsText" Margin="0,14,0,0" Foreground="{DynamicResource FgSecondary}" TextWrapping="Wrap"/>
+                    <DockPanel Margin="0,12,0,4">
+                        <Button x:Name="CopyStatusBtn" DockPanel.Dock="Right" Content="Copy Status / Diagnostics" Padding="10,3" Click="CopyStatusBtn_Click"/>
+                        <TextBlock Text="Status &amp; Diagnostics (selectable):" VerticalAlignment="Center" Foreground="{DynamicResource FgSecondary}"/>
+                    </DockPanel>
+                    <TextBox x:Name="StatsText"
+                             IsReadOnly="True"
+                             TextWrapping="Wrap"
+                             VerticalScrollBarVisibility="Auto"
+                             Height="135"
+                             FontFamily="Consolas"
+                             FontSize="12"/>
                 </StackPanel>
             </TabItem>
 

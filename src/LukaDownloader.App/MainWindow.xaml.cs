@@ -666,6 +666,34 @@ public partial class MainWindow : Window
             System.Windows.Clipboard.SetText(string.Join(Environment.NewLine, urls));
     }
 
+    private void CopyStatus_Click(object sender, RoutedEventArgs e) => CopySelectedDiagnostics();
+
+    private void CopySelectedDiagnostics()
+    {
+        var selected = GetSelectedModels();
+        if (selected.Count == 0) return;
+
+        var reports = selected.Select(item => FormatDiagnostics(_manager, item));
+        System.Windows.Clipboard.SetText(string.Join(Environment.NewLine + new string('=', 50) + Environment.NewLine, reports));
+    }
+
+    public static string FormatDiagnostics(DownloadManager manager, DownloadItem item)
+    {
+        var tools = manager.Tools.GetStatus();
+        return
+            $"Luka Downloader v{SelfUpdater.CurrentVersion}\n" +
+            $"File Name: {(string.IsNullOrWhiteSpace(item.FileName) ? "(auto)" : item.FileName)}\n" +
+            $"URL: {item.Url}\n" +
+            $"Protocol: {item.Protocol} | Status: {item.Status}\n" +
+            $"Size: {FormatUtils.FormatBytes(item.DownloadedBytes)} / {FormatUtils.FormatBytes(item.TotalBytes)} ({item.ProgressPercent:0.0}%)\n" +
+            $"Format ID: {(string.IsNullOrWhiteSpace(item.VideoFormatId) ? "(default)" : item.VideoFormatId)} | AudioOnly: {item.AudioOnly}\n" +
+            $"Resume Supported: {(item.SupportsResume ? "Yes" : "No")} | Segments: {item.Segments.Count}\n" +
+            $"Category: {item.Category} | Queue: {item.QueueName}\n" +
+            $"Save Path: {item.FullPath}\n" +
+            $"Tools: yt-dlp={(tools.YtDlpInstalled ? "OK" : "Missing")}, deno={(tools.DenoInstalled ? "OK" : "Missing")}, ffmpeg={(tools.FfmpegInstalled ? $"OK ({FormatUtils.FormatBytes(tools.FfmpegSizeBytes)})" : $"Missing/Invalid ({FormatUtils.FormatBytes(tools.FfmpegSizeBytes)})")}" +
+            (string.IsNullOrWhiteSpace(item.ErrorMessage) ? "" : $"\nError / Status Detail:\n{item.ErrorMessage}");
+    }
+
     private void RowContextMenu_Opened(object sender, RoutedEventArgs e)
     {
         MoveQueueMenu.Items.Clear();
@@ -761,6 +789,11 @@ public partial class MainWindow : Window
         if (e.Key == Key.Delete)
         {
             RemoveSelected(deleteFiles: Keyboard.Modifiers.HasFlag(ModifierKeys.Shift));
+            e.Handled = true;
+        }
+        else if (e.Key == Key.C && Keyboard.Modifiers.HasFlag(ModifierKeys.Control))
+        {
+            CopySelectedDiagnostics();
             e.Handled = true;
         }
         else if (e.Key == Key.Enter)

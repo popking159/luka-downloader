@@ -63,7 +63,11 @@ public partial class SettingsDialog : Window
     {
         var st = _manager.Tools.GetStatus();
         YtDlpStatusText.Text = $"yt-dlp.exe: {(st.YtDlpInstalled ? "Installed" : "Not installed")}";
-        FfmpegStatusText.Text = $"ffmpeg.exe: {(st.FfmpegInstalled ? "Installed" : "Not installed")}";
+        DenoStatusText.Text = $"deno.exe (YouTube JS runtime): {(st.DenoInstalled ? "Installed" : "Not installed")}";
+        var ffDetail = st.FfmpegInstalled
+            ? $"Installed ({FormatUtils.FormatBytes(st.FfmpegSizeBytes)})"
+            : (st.FfmpegSizeBytes > 0 ? $"Invalid/Incomplete ({FormatUtils.FormatBytes(st.FfmpegSizeBytes)}) — click Update" : "Not installed");
+        FfmpegStatusText.Text = $"ffmpeg.exe (static): {ffDetail}";
     }
 
     private void BrowseDefault_Click(object sender, RoutedEventArgs e)
@@ -88,6 +92,24 @@ public partial class SettingsDialog : Window
         finally
         {
             UpdateYtDlpBtn.IsEnabled = true;
+        }
+    }
+
+    private async void UpdateDeno_Click(object sender, RoutedEventArgs e)
+    {
+        UpdateDenoBtn.IsEnabled = false;
+        try
+        {
+            await _manager.Tools.UpdateDenoAsync(_settings, new Progress<string>(m => ToolLogText.Text = m));
+            RefreshToolsStatus();
+        }
+        catch (Exception ex)
+        {
+            ToolLogText.Text = $"Deno update failed: {ex.Message}";
+        }
+        finally
+        {
+            UpdateDenoBtn.IsEnabled = true;
         }
     }
 

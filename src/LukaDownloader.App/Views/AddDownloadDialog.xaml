@@ -167,7 +167,15 @@
                         </ListView>
                     </Grid>
 
-                    <TextBlock x:Name="VideoStatusText" Grid.Row="3" Margin="0,8,0,0" Foreground="{DynamicResource FgSecondary}"/>
+                    <Grid Grid.Row="3" Margin="0,8,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="8"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="VideoStatusText" Grid.Column="0" IsReadOnly="True" TextWrapping="Wrap" MaxHeight="56" VerticalScrollBarVisibility="Auto" FontSize="12" Foreground="{DynamicResource FgSecondary}"/>
+                        <Button x:Name="CopyVideoStatusBtn" Grid.Column="2" Content="Copy" Padding="10,4" VerticalAlignment="Top" Click="CopyVideoStatusBtn_Click"/>
+                    </Grid>
                 </Grid>
             </TabItem>
 

@@ -25,18 +25,21 @@ public partial class PropertiesDialog : Window
         ExpectedBox.Text = item.ExpectedChecksum ?? string.Empty;
         ComputedBox.Text = item.ComputedChecksum ?? string.Empty;
 
-        StatsText.Text =
-            $"Status: {item.Status}\n" +
-            $"Size: {FormatUtils.FormatBytes(item.DownloadedBytes)} / {FormatUtils.FormatBytes(item.TotalBytes)}\n" +
-            $"Resume Supported: {(item.SupportsResume ? "Yes" : "No")}\n" +
-            $"Segments: {item.Segments.Count} | Category: {item.Category} | Queue: {item.QueueName}\n" +
-            $"Protocol: {item.Protocol}" +
-            (string.IsNullOrWhiteSpace(item.ErrorMessage) ? "" : $"\nError: {item.ErrorMessage}");
+        StatsText.Text = MainWindow.FormatDiagnostics(manager, item);
 
         if (openChecksumTab)
         {
             var tc = (System.Windows.Controls.TabControl)((Grid)Content).Children[0];
             tc.SelectedIndex = 1;
+        }
+    }
+
+    private void CopyStatusBtn_Click(object sender, RoutedEventArgs e)
+    {
+        if (!string.IsNullOrWhiteSpace(StatsText.Text))
+        {
+            System.Windows.Clipboard.SetText(StatsText.Text);
+            CopyStatusBtn.Content = "Copied ✓";
         }
     }
 

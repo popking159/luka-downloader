@@ -155,6 +155,15 @@
                         <Button x:Name="UpdateYtDlpBtn" Grid.Column="1" Content="Download / Update yt-dlp" Click="UpdateYtDlp_Click"/>
                     </Grid>
 
+                    <Grid Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="DenoStatusText" Grid.Column="0" VerticalAlignment="Center"/>
+                        <Button x:Name="UpdateDenoBtn" Grid.Column="1" Content="Download / Update Deno" Click="UpdateDeno_Click"/>
+                    </Grid>
+
                     <Grid Margin="0,0,0,14">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>

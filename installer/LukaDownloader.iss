@@ -1,6 +1,6 @@
 #define MyAppName "Luka Downloader"
 #ifndef MyAppVersion
-#define MyAppVersion "1.00.00"
+#define MyAppVersion "1.00.01"
 #endif
 #define MyAppPublisher "popking159"
 #define MyAppURL "https://github.com/popking159/luka-downloader"

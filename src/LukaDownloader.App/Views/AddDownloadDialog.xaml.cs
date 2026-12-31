@@ -111,6 +111,15 @@ public partial class AddDownloadDialog : Window
         }
     }
 
+    private void CopyVideoStatusBtn_Click(object sender, RoutedEventArgs e)
+    {
+        if (!string.IsNullOrWhiteSpace(VideoStatusText.Text))
+        {
+            System.Windows.Clipboard.SetText(VideoStatusText.Text);
+            CopyVideoStatusBtn.Content = "Copied ✓";
+        }
+    }
+
     private void AddToQueue_Click(object sender, RoutedEventArgs e) => Confirm(startNow: false);
     private void StartNow_Click(object sender, RoutedEventArgs e) => Confirm(startNow: true);
     private void Cancel_Click(object sender, RoutedEventArgs e) => DialogResult = false;

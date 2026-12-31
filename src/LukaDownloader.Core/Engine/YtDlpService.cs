@@ -23,23 +23,15 @@ public sealed partial class YtDlpService
         CancellationToken ct = default)
     {
         var ytDlpPath = await _tools.EnsureYtDlpAsync(settings, ct: ct).ConfigureAwait(false);
+        var denoPath = await _tools.EnsureDenoAsync(settings, ct: ct).ConfigureAwait(false);
 
         var args = new StringBuilder();
         args.Append("--no-warnings --dump-single-json --flat-playlist ");
+        args.Append($"--js-runtimes \"deno:{denoPath}\" ");
         AppendProxyAndCookies(args, settings, cookies);
         args.Append('"').Append(url).Append('"');
 
-        var psi = new ProcessStartInfo
-        {
-            FileName = ytDlpPath,
-            Arguments = args.ToString(),
-            UseShellExecute = false,
-            CreateNoWindow = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            StandardOutputEncoding = Encoding.UTF8,
-            StandardErrorEncoding = Encoding.UTF8
-        };
+        var psi = CreateToolStartInfo(ytDlpPath, args.ToString(), _tools.ToolsDirectory);
 
         using var proc = Process.Start(psi) ?? throw new InvalidOperationException("Failed to start yt-dlp.");
         var stdoutTask = proc.StandardOutput.ReadToEndAsync(ct);
@@ -155,8 +147,20 @@ public sealed partial class YtDlpService
         Action<DownloadItem>? onProgress,
         CancellationToken ct)
     {
-        var ytDlpPath = await _tools.EnsureYtDlpAsync(settings, ct: ct).ConfigureAwait(false);
-        var ffmpegPath = File.Exists(_tools.FfmpegPath) ? _tools.FfmpegPath : null;
+        item.Status = DownloadStatus.Probing;
+        item.ErrorMessage = "Preparing yt-dlp / Deno / FFmpeg...";
+        item.ActiveConnections = 0;
+        onProgress?.Invoke(item);
+
+        var prepProgress = new Progress<string>(msg =>
+        {
+            item.ErrorMessage = msg;
+            onProgress?.Invoke(item);
+        });
+
+        var ytDlpPath = await _tools.EnsureYtDlpAsync(settings, prepProgress, ct).ConfigureAwait(false);
+        var denoPath = await _tools.EnsureDenoAsync(settings, prepProgress, ct).ConfigureAwait(false);
+        var ffmpegPath = await _tools.EnsureFfmpegAsync(settings, prepProgress, ct).ConfigureAwait(false);
 
         Directory.CreateDirectory(item.SaveDirectory);
         item.Status = DownloadStatus.Downloading;
@@ -166,8 +170,8 @@ public sealed partial class YtDlpService
 
         var args = new StringBuilder();
         args.Append("--newline --no-color --no-playlist ");
-        if (ffmpegPath is not null)
-            args.Append($"--ffmpeg-location \"{Path.GetDirectoryName(ffmpegPath)}\" ");
+        args.Append($"--js-runtimes \"deno:{denoPath}\" ");
+        args.Append($"--ffmpeg-location \"{_tools.ToolsDirectory}\" ");
 
         if (item.AudioOnly)
         {
@@ -176,17 +180,15 @@ public sealed partial class YtDlpService
         }
         else if (!string.IsNullOrWhiteSpace(item.VideoFormatId))
         {
-            var fmt = ffmpegPath is not null && !item.VideoFormatId.Contains('+')
-                ? $"{item.VideoFormatId}+bestaudio/best"
+            var fmt = !item.VideoFormatId.Contains('+')
+                ? $"{item.VideoFormatId}+bestaudio/{item.VideoFormatId}/best"
                 : item.VideoFormatId;
             args.Append($"-f \"{fmt}\" ");
-            if (ffmpegPath is not null) args.Append("--merge-output-format mp4 ");
+            args.Append("--merge-output-format mp4 ");
         }
         else
         {
-            args.Append(ffmpegPath is not null
-                ? "-f \"bv*+ba/b\" --merge-output-format mp4 "
-                : "-f \"best\" ");
+            args.Append("-f \"bv*+ba/b\" --merge-output-format mp4 ");
         }
 
         if (!string.IsNullOrWhiteSpace(item.ClipStart) || !string.IsNullOrWhiteSpace(item.ClipEnd))
@@ -199,7 +201,7 @@ public sealed partial class YtDlpService
         if (item.EmbedSubtitles && !string.IsNullOrWhiteSpace(item.SubtitleLangs))
             args.Append($"--write-subs --embed-subs --sub-langs \"{item.SubtitleLangs}\" ");
 
-        if (item.EmbedThumbnail && ffmpegPath is not null)
+        if (item.EmbedThumbnail && File.Exists(ffmpegPath))
             args.Append("--embed-thumbnail ");
 
         if (item.PerDownloadSpeedLimitBytes > 0)
@@ -222,20 +224,12 @@ public sealed partial class YtDlpService
         args.Append($"-o \"{outputTemplate}\" ");
         args.Append($"\"{item.EffectiveUrl}\"");
 
-        var psi = new ProcessStartInfo
-        {
-            FileName = ytDlpPath,
-            Arguments = args.ToString(),
-            UseShellExecute = false,
-            CreateNoWindow = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            StandardOutputEncoding = Encoding.UTF8,
-            StandardErrorEncoding = Encoding.UTF8
-        };
+        var psi = CreateToolStartInfo(ytDlpPath, args.ToString(), _tools.ToolsDirectory);
 
         using var proc = Process.Start(psi) ?? throw new InvalidOperationException("Failed to start yt-dlp.");
         var errSb = new StringBuilder();
+        string? finalOutputPath = null;
+
         using var reg = ct.Register(() =>
         {
             try { if (!proc.HasExited) proc.Kill(entireProcessTree: true); } catch { /* ignore */ }
@@ -251,7 +245,9 @@ public sealed partial class YtDlpService
 
         while (await proc.StandardOutput.ReadLineAsync(ct).ConfigureAwait(false) is { } line)
         {
-            ParseProgressLine(line, item);
+            var discoveredPath = ParseProgressLine(line, item);
+            if (!string.IsNullOrWhiteSpace(discoveredPath))
+                finalOutputPath = discoveredPath;
             onProgress?.Invoke(item);
         }
 
@@ -263,40 +259,90 @@ public sealed partial class YtDlpService
         if (proc.ExitCode != 0)
             throw new InvalidOperationException($"yt-dlp failed (exit {proc.ExitCode}): {errSb.ToString().Trim()}");
 
+        if (!string.IsNullOrWhiteSpace(finalOutputPath))
+        {
+            item.FileName = Path.GetFileName(finalOutputPath);
+        }
+
         item.Status = DownloadStatus.Completed;
         item.CompletedAt = DateTimeOffset.UtcNow;
         item.SpeedBytesPerSec = 0;
         item.EtaSeconds = 0;
-        if (File.Exists(item.FullPath))
+        item.ErrorMessage = null;
+
+        var checkPath = !string.IsNullOrWhiteSpace(finalOutputPath) && File.Exists(finalOutputPath)
+            ? finalOutputPath
+            : item.FullPath;
+        if (File.Exists(checkPath))
         {
-            var len = new FileInfo(item.FullPath).Length;
+            var len = new FileInfo(checkPath).Length;
             item.TotalBytes = len;
             item.DownloadedBytes = len;
         }
         onProgress?.Invoke(item);
     }
 
-    private static void ParseProgressLine(string line, DownloadItem item)
+    private static ProcessStartInfo CreateToolStartInfo(string fileName, string arguments, string toolsDir)
     {
+        var psi = new ProcessStartInfo
+        {
+            FileName = fileName,
+            Arguments = arguments,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            StandardOutputEncoding = Encoding.UTF8,
+            StandardErrorEncoding = Encoding.UTF8
+        };
+
+        var currentPath = Environment.GetEnvironmentVariable("PATH") ?? string.Empty;
+        psi.Environment["PATH"] = $"{toolsDir}{Path.PathSeparator}{currentPath}";
+        return psi;
+    }
+
+    private static string? ParseProgressLine(string line, DownloadItem item)
+    {
+        var mergeMatch = MergerRegex().Match(line);
+        if (mergeMatch.Success)
+        {
+            item.Status = DownloadStatus.Merging;
+            var mergedPath = mergeMatch.Groups[1].Value.Trim().Trim('"');
+            if (!string.IsNullOrWhiteSpace(mergedPath))
+            {
+                item.FileName = Path.GetFileName(mergedPath);
+                return mergedPath;
+            }
+            return null;
+        }
+
+        var extractMatch = ExtractAudioRegex().Match(line);
+        if (extractMatch.Success)
+        {
+            item.Status = DownloadStatus.Merging;
+            var outPath = extractMatch.Groups[1].Value.Trim().Trim('"');
+            if (!string.IsNullOrWhiteSpace(outPath))
+            {
+                item.FileName = Path.GetFileName(outPath);
+                return outPath;
+            }
+            return null;
+        }
+
         var destMatch = DestinationRegex().Match(line);
         if (destMatch.Success)
         {
             var destPath = destMatch.Groups[1].Value.Trim();
             if (!string.IsNullOrWhiteSpace(destPath))
+            {
                 item.FileName = Path.GetFileName(destPath);
-            return;
-        }
-
-        var mergeMatch = MergerRegex().Match(line);
-        if (mergeMatch.Success)
-        {
-            item.Status = DownloadStatus.Merging;
-            item.FileName = Path.GetFileName(mergeMatch.Groups[1].Value.Trim().Trim('"'));
-            return;
+                return destPath;
+            }
+            return null;
         }
 
         var progMatch = ProgressRegex().Match(line);
-        if (!progMatch.Success) return;
+        if (!progMatch.Success) return null;
 
         if (double.TryParse(progMatch.Groups[1].Value, NumberStyles.Any, CultureInfo.InvariantCulture, out var pct)
             && TryParseSize(progMatch.Groups[2].Value, progMatch.Groups[3].Value, out var total))
@@ -311,6 +357,8 @@ public sealed partial class YtDlpService
         var etaStr = progMatch.Groups[6].Value;
         if (!string.IsNullOrWhiteSpace(etaStr) && TimeSpan.TryParse(etaStr.Length == 5 ? "00:" + etaStr : etaStr, out var eta))
             item.EtaSeconds = eta.TotalSeconds;
+
+        return null;
     }
 
     private static bool TryParseSize(string valueStr, string unitStr, out long bytes)
@@ -354,6 +402,9 @@ public sealed partial class YtDlpService
 
     [GeneratedRegex(@"\[download\]\s+Destination:\s+(.+)", RegexOptions.IgnoreCase)]
     private static partial Regex DestinationRegex();
+
+    [GeneratedRegex(@"\[ExtractAudio\]\s+Destination:\s+(.+)", RegexOptions.IgnoreCase)]
+    private static partial Regex ExtractAudioRegex();
 
     [GeneratedRegex(@"\[Merger\]\s+Merging formats into\s+""?(.+?)""?$", RegexOptions.IgnoreCase)]
     private static partial Regex MergerRegex();

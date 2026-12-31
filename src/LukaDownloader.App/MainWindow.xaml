@@ -191,6 +191,7 @@
                         <MenuItem Header="{Binding [CtxVerifyChecksum], Source={x:Static loc:LocalizationService.Instance}}" Click="VerifyChecksum_Click"/>
                         <MenuItem x:Name="MoveQueueMenu" Header="{Binding [CtxMoveToQueue], Source={x:Static loc:LocalizationService.Instance}}"/>
                         <MenuItem Header="{Binding [CtxCopyUrl], Source={x:Static loc:LocalizationService.Instance}}" Click="CopyUrl_Click"/>
+                        <MenuItem Header="{Binding [CtxCopyStatus], Source={x:Static loc:LocalizationService.Instance}}" Click="CopyStatus_Click"/>
                         <MenuItem Header="{Binding [CtxProperties], Source={x:Static loc:LocalizationService.Instance}}" Click="Properties_Click"/>
                         <Separator/>
                         <MenuItem Header="{Binding [CtxRemove], Source={x:Static loc:LocalizationService.Instance}}" Click="DeleteSelected_Click"/>
