@@ -53,18 +53,20 @@ Move-Item -Force $ffZip $ffXpi
 Remove-Item -Recurse -Force $extTempChrome, $extTempFirefox
 
 Write-Host "[4/5] Building Inno Setup installer (if ISCC is installed)..." -ForegroundColor Yellow
-$iscc = Get-Command "ISCC.exe" -ErrorAction SilentlyContinue
-if (-not $iscc) {
+$isccPath = $null
+$isccCmd = Get-Command "ISCC.exe" -ErrorAction SilentlyContinue
+if ($isccCmd) {
+    $isccPath = $isccCmd.Source
+} else {
     $candidates = @(
         "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
         "$env:ProgramFiles\Inno Setup 6\ISCC.exe"
     )
-    $found = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
-    if ($found) { $iscc = Get-Item $found }
+    $isccPath = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
 }
 
-if ($iscc) {
-    & $iscc.FullName (Join-Path $root "installer\LukaDownloader.iss")
+if ($isccPath) {
+    & $isccPath (Join-Path $root "installer\LukaDownloader.iss")
     if ($LASTEXITCODE -ne 0) { throw "Inno Setup build failed." }
 } else {
     Write-Host "ISCC.exe not found; skipping Setup EXE compilation." -ForegroundColor DarkYellow
